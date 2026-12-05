@@ -1,0 +1,418 @@
+/* Constellation Lab : interface (mode libre, mode cinéma, relief). */
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KEY = 'constellation-lab-v1';
+
+  const sky = new Sky($('#sky'));
+  const App = { mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
+  window.CL = { sky, App };
+
+  /* ---------- Mémoire ---------- */
+  function save() {
+    clearTimeout(save.t);
+    save.t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ state: App.state, rec: App.rec, md: App.md, mode: App.mode, step: App.step })); } catch (e) { } }, 250);
+  }
+  function load() {
+    let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
+    if (d && d.state) { App.state = Object.assign(Scen.empty(), d.state); App.rec = d.rec || []; App.md = d.md || Scen.EXAMPLE; return d; }
+    App.state = Scen.stateAt(Scen.parse(Scen.EXAMPLE), 99).state; App.state.view = 'carte'; App.state.spin = false;
+    return null;
+  }
+
+  /* ---------- Modifications (avec annulation) ---------- */
+  function edit(fn, opts) {
+    if (!opts || !opts.noUndo) { App.undo.push(Scen.clone(App.state)); if (App.undo.length > 120) App.undo.shift(); App.redo = []; }
+    fn(App.state); sky.setState(App.state, { view: false }); renderSide(); save();
+  }
+  function undo() { if (!App.undo.length) return; App.redo.push(Scen.clone(App.state)); App.state = App.undo.pop(); sky.setState(App.state, { view: false }); fixSel(); renderSide(); save(); }
+  function redo() { if (!App.redo.length) return; App.undo.push(Scen.clone(App.state)); App.state = App.redo.pop(); sky.setState(App.state, { view: false }); fixSel(); renderSide(); save(); }
+  function fixSel() {
+    const s = App.sel, st = App.state; if (!s) return;
+    const ok = s.kind === 'star' ? st.stars[s.id] : s.kind === 'comet' ? st.comets[s.id] : s.kind === 'text' ? st.texts[s.id] : st.links.find(l => Scen.linkKey(l) === s.id);
+    if (!ok) select(null);
+  }
+  const newId = (prefix, obj) => { let n = 1; while (obj[prefix + n]) n++; return prefix + n; };
+
+  /* ---------- Sélection et outils ---------- */
+  function select(s) { App.sel = s; sky.sel = s; renderSide(); }
+  function setTool(t) {
+    App.tool = t; sky.pending = null;
+    $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+    document.body.className = document.body.className.replace(/\btool-\S+/g, '').trim() + ' tool-' + t;
+    const hints = { star: 'Cliquez sur la carte pour placer une étoile', relation: 'Cliquez une étoile, puis une autre : relation', influence: "Cliquez l'étoile qui influence, puis celle qui est influencée", tension: 'Cliquez deux étoiles : tension', comet: 'Cliquez pour placer une comète (un nouvel entrant)', text: 'Cliquez pour poser un texte' };
+    hint(hints[t] || '');
+  }
+  let hintT; function hint(t, ms) { const h = $('#hint'); h.textContent = t; h.classList.toggle('show', !!t); clearTimeout(hintT); if (t && ms) hintT = setTimeout(() => h.classList.remove('show'), ms); }
+  function toast(t) { const el = $('#toast'); el.innerHTML = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
+
+  /* ---------- Vue carte / relief ---------- */
+  function setView(v, spin) {
+    if (spin == null) spin = v === '3d' ? (App.mode === 'libre' ? App.state.spin : sky.spin) : false;
+    if (App.mode === 'libre') { App.state.view = v; App.state.spin = spin; save(); }
+    sky.setView(v, spin); syncViewButtons();
+    if (v === '3d' && App.mode === 'libre') hint('Glissez pour faire pivoter · glissez une étoile pour la monter ou la descendre', 4000);
+  }
+  function syncViewButtons() {
+    $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === sky.view));
+    $('#spin').classList.toggle('on', sky.spin); $('#spin').disabled = sky.view !== '3d';
+    document.body.classList.toggle('v3d', sky.view === '3d');
+  }
+
+  /* ---------- Pointeur sur la carte ---------- */
+  const cv = $('#sky'); let drag = null;
+  const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return; const p = local(e), hit = sky.pick(p.x, p.y), libre = App.mode === 'libre';
+    cv.setPointerCapture(e.pointerId);
+    if (sky.view === '3d') {
+      if (libre && hit && hit.kind === 'star' && App.tool === 'select') { select(hit); drag = { kind: 'height', id: hit.id, y0: p.y, z0: App.state.stars[hit.id].z, moved: false }; App.undo.push(Scen.clone(App.state)); App.redo = []; return; }
+      drag = { kind: 'orbit', x0: p.x, y0: p.y, yaw0: sky.camT.yaw, elev0: sky.camT.elev, hit, moved: false }; sky.dragging = true; document.body.classList.add('dragging'); return;
+    }
+    if (!libre) return;
+    const m = sky.screenToMap(p.x, p.y);
+    switch (App.tool) {
+      case 'select':
+        if (hit && hit.kind !== 'link') {
+          select(hit); const o = hit.kind === 'star' ? App.state.stars[hit.id] : hit.kind === 'comet' ? App.state.comets[hit.id] : App.state.texts[hit.id];
+          drag = { kind: 'move', sel: hit, dx: o.x - m.x, dy: o.y - m.y, moved: false };
+        } else select(hit);
+        break;
+      case 'star': { const id = newId('E', App.state.stars); edit(st => { st.stars[id] = { id, name: 'Nouvelle étoile', x: Scen.clamp(m.x, 0, 100), y: Scen.clamp(m.y, 0, 100), z: 0, eclat: 3, color: 'or', left: false }; }); select({ kind: 'star', id }); setTool('select'); focusName(); break; }
+      case 'comet': { const id = newId('C', App.state.comets); edit(st => { st.comets[id] = { id, name: 'le nouvel entrant', x: m.x, y: m.y, angle: -28 }; }); select({ kind: 'comet', id }); setTool('select'); focusName(); break; }
+      case 'text': { const id = newId('T', App.state.texts); edit(st => { st.texts[id] = { id, text: 'Constellation…', x: m.x, y: m.y }; }); select({ kind: 'text', id }); setTool('select'); focusName(); break; }
+      default: // relier
+        if (!hit || hit.kind !== 'star') { sky.pending = null; hint('Cliquez une étoile pour commencer le lien', 2500); break; }
+        if (!sky.pending) { sky.pending = { from: hit.id, type: App.tool, x: p.x, y: p.y }; hint('… puis cliquez la seconde étoile'); break; }
+        if (sky.pending.from !== hit.id) {
+          const l = { a: sky.pending.from, b: hit.id, type: App.tool, force: 1 }, k = Scen.linkKey(l);
+          edit(st => { st.links = st.links.filter(x => Scen.linkKey(x) !== k); st.links.push(l); });
+          select({ kind: 'link', id: k });
+        }
+        sky.pending = null; setTool(App.tool);
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    const p = local(e);
+    if (sky.pending) { sky.pending.x = p.x; sky.pending.y = p.y; }
+    if (!drag) { if (App.mode === 'libre' && App.tool === 'select' && sky.view !== '3d') cv.style.cursor = sky.pick(p.x, p.y) ? 'pointer' : ''; else cv.style.cursor = ''; return; }
+    if (drag.kind === 'orbit') {
+      const dx = p.x - drag.x0, dy = p.y - drag.y0; if (Math.hypot(dx, dy) > 3) drag.moved = true;
+      sky.camT.yaw = drag.yaw0 + dx * .006; sky.camT.elev = Scen.clamp(drag.elev0 + dy * .004, .06, Math.PI / 2 - .02);
+    } else if (drag.kind === 'height') {
+      const s = App.state.stars[drag.id]; if (!s) return; drag.moved = true;
+      s.z = Math.round(Scen.clamp(drag.z0 - (p.y - drag.y0) * .55 / sky.projector(sky.W, sky.H).base, -100, 100));
+      sky.setState(App.state, { view: false }); hint(`Hauteur : ${s.z}`); syncForm();
+    } else if (drag.kind === 'move') {
+      const m = sky.screenToMap(p.x, p.y), st = App.state, s = drag.sel;
+      const o = s.kind === 'star' ? st.stars[s.id] : s.kind === 'comet' ? st.comets[s.id] : st.texts[s.id]; if (!o) return;
+      if (!drag.moved) { App.undo.push(Scen.clone(st)); App.redo = []; drag.moved = true; }
+      o.x = Math.round(Scen.clamp(m.x + drag.dx, 0, 100) * 10) / 10; o.y = Math.round(Scen.clamp(m.y + drag.dy, 0, 100) * 10) / 10;
+      const d = s.kind === 'star' ? sky.disp.stars[s.id] : s.kind === 'comet' ? sky.disp.comets[s.id] : sky.disp.texts[s.id]; if (d) { d.x = o.x; d.y = o.y; }
+      sky.setState(st, { view: false });
+    }
+  });
+  const end = e => {
+    if (!drag) return;
+    if (drag.kind === 'orbit') { sky.dragging = false; document.body.classList.remove('dragging'); if (!drag.moved && App.mode === 'libre') select(drag.hit); }
+    if ((drag.kind === 'move' || drag.kind === 'height') && drag.moved) { renderSide(); save(); hint(''); }
+    if (drag.kind === 'height' && !drag.moved) App.undo.pop();
+    drag = null;
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', e => { e.preventDefault(); sky.camT.zoom = Scen.clamp(sky.camT.zoom * Math.exp(-e.deltaY * .0012), .45, 2.6); }, { passive: false });
+  cv.addEventListener('dblclick', e => { if (App.mode === 'libre' && sky.view !== '3d' && !sky.pick(local(e).x, local(e).y)) { setTool('star'); cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: e.clientX, clientY: e.clientY, button: 0, pointerId: 1 })); } });
+  new ResizeObserver(() => sky.resize()).observe(cv);
+
+  /* ---------- Panneau de droite ---------- */
+  const side = $('#side');
+  function focusName() { setTimeout(() => { const i = $('#side [data-f="name"], #side [data-f="text"]'); if (i) { i.focus(); i.select(); } }, 30); }
+  function rng(f, label, val, min, max, step, out) { return `<label class="f">${label} <output>${out != null ? out : val}</output></label><input type="range" data-f="${f}" min="${min}" max="${max}" step="${step || 1}" value="${val}">`; }
+  function renderSide() {
+    if (App.mode === 'cinema') return renderCinema();
+    const st = App.state, s = App.sel; let h = '';
+    if (s && s.kind === 'star' && st.stars[s.id]) {
+      const o = st.stars[s.id];
+      h += `<h2>Étoile · ${esc(o.id)}</h2>
+        <label class="f">Nom</label><input type="text" data-f="name" value="${esc(o.name)}">
+        ${rng('eclat', 'Éclat (pouvoir de décision)', o.eclat, 1, 7, .5)}
+        ${rng('z', `Hauteur (${esc(st.axis)})`, o.z, -100, 100, 1)}
+        <label class="f">Couleur</label><select data-f="color">${Object.keys(Scen.COLORS).map(c => `<option value="${c}"${o.color === c ? ' selected' : ''}>${Scen.COLOR_NAMES[c]}</option>`).join('')}</select>
+        <label class="chk"><input type="checkbox" data-f="left"${o.left ? ' checked' : ''}> Nom à gauche de l'étoile</label>
+        <div class="row"><button data-act="link-from">🔗 Relier à…</button><button class="danger" data-act="del">🗑 Supprimer</button></div>
+        <p class="mute">Liens : ${st.links.filter(l => l.a === o.id || l.b === o.id).map(l => esc((st.stars[l.a === o.id ? l.b : l.a] || {}).name) + ` <small>(${l.type})</small>`).join(', ') || 'aucun'}</p>`;
+    } else if (s && s.kind === 'link') {
+      const l = st.links.find(x => Scen.linkKey(x) === s.id);
+      if (l) h += `<h2>Lien</h2><h3>${esc(st.stars[l.a].name)} ${l.type === 'influence' ? '→' : '—'} ${esc(st.stars[l.b].name)}</h3>
+        <label class="f">Type</label><select data-f="type"><option value="relation"${l.type === 'relation' ? ' selected' : ''}>Relation (trait plein)</option><option value="influence"${l.type === 'influence' ? ' selected' : ''}>Influence (pointillé, avec un sens)</option><option value="tension"${l.type === 'tension' ? ' selected' : ''}>Tension (pointillé rouge)</option></select>
+        ${rng('force', 'Force', l.force || 1, 1, 3, 1)}
+        <div class="row">${l.type === 'influence' ? '<button data-act="flip">⇄ Inverser le sens</button>' : ''}<button class="danger" data-act="del">🗑 Supprimer</button></div>`;
+    } else if (s && s.kind === 'comet' && st.comets[s.id]) {
+      const c = st.comets[s.id];
+      h += `<h2>Comète · nouvel entrant</h2><label class="f">Nom</label><input type="text" data-f="name" value="${esc(c.name)}">
+        ${rng('angle', 'Direction de la queue', c.angle, -180, 180, 1, c.angle + '°')}
+        <div class="row"><button class="danger" data-act="del">🗑 Supprimer</button></div>`;
+    } else if (s && s.kind === 'text' && st.texts[s.id]) {
+      h += `<h2>Texte</h2><label class="f">Texte</label><input type="text" data-f="text" value="${esc(st.texts[s.id].text)}">
+        <div class="row"><button class="danger" data-act="del">🗑 Supprimer</button></div>`;
+    } else {
+      h += `<h2>La carte</h2>
+        <label class="f">Titre</label><input type="text" data-f="title" value="${esc(st.title)}">
+        <label class="f">Légende</label><input type="text" data-f="subtitle" value="${esc(st.subtitle)}">
+        <label class="f">La hauteur signifie… <small>(visible en relief)</small></label><input type="text" data-f="axis" value="${esc(st.axis)}">
+        <div class="sec"><h2>Étoiles</h2><ul class="list">${Object.values(st.stars).map(o => `<li data-sel="star:${esc(o.id)}"><span class="dot" style="background:${Scen.COLORS[o.color]};box-shadow:0 0 ${2 + o.eclat * 1.5}px ${Scen.COLORS[o.color]}"></span>${esc(o.name)}<span class="mute" style="margin-left:auto">éclat ${o.eclat} · h ${o.z}</span></li>`).join('') || '<li class="mute">Aucune : outil ✦, ou double-clic sur la carte.</li>'}</ul></div>`;
+    }
+    h += `<div class="sec"><h2>🎬 Rejouer</h2>
+      <p class="mute">Composez la carte, puis photographiez chaque moment : le mode cinéma rejouera ces étapes, avec un commentaire pour chacune.</p>
+      <div class="row"><button class="primary" data-act="snap">📸 Ajouter l'état actuel comme étape</button></div>
+      ${App.rec.length ? `<ul class="list" style="margin-top:8px">${App.rec.map((r, i) => `<li data-rec="${i}"><span class="n">${i + 1}</span>${esc(r.title)}<button class="x" data-act="rec-del" data-i="${i}" title="Retirer cette étape">✕</button></li>`).join('')}</ul>
+      <div class="row"><button data-act="play-rec">🎬 Rejouer ces ${App.rec.length} étapes</button></div>` : ''}
+      <div class="row"><button data-act="play-build" title="Une étape par étoile, dans l'ordre où elles ont été placées">🎬 Rejouer la construction</button></div>
+    </div>
+    <div class="sec"><div class="row"><button data-act="example">✨ Carte d'exemple</button><button data-act="blank">✦ Nouvelle carte vide</button></div></div>`;
+    side.innerHTML = h;
+  }
+  function syncForm() { const s = App.sel; if (!s || s.kind !== 'star') return; const o = App.state.stars[s.id], i = $('#side [data-f="z"]'); if (i && o) { i.value = o.z; i.previousElementSibling.querySelector('output').textContent = o.z; } }
+
+  side.addEventListener('input', e => {
+    const f = e.target.dataset.f; if (!f || App.mode !== 'libre') return;
+    const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
+    if (e.target.type === 'range') { const o = e.target.previousElementSibling.querySelector('output'); if (o) o.textContent = f === 'angle' ? v + '°' : v; }
+    const s = App.sel, st = App.state;
+    const first = !side._editing; side._editing = true; clearTimeout(side._t); side._t = setTimeout(() => side._editing = false, 600);
+    if (first) { App.undo.push(Scen.clone(st)); App.redo = []; }
+    if (!s) { st[f] = v; }
+    else if (s.kind === 'star') st.stars[s.id][f] = v;
+    else if (s.kind === 'comet') st.comets[s.id][f] = v;
+    else if (s.kind === 'text') st.texts[s.id][f] = v;
+    else if (s.kind === 'link') {
+      const l = st.links.find(x => Scen.linkKey(x) === s.id); if (!l) return; l[f] = v;
+      const k = Scen.linkKey(l); if (k !== s.id) { st.links = st.links.filter(x => x === l || Scen.linkKey(x) !== k); App.sel = sky.sel = { kind: 'link', id: k }; sky.setState(st, { view: false }); renderSide(); save(); return; }
+    }
+    sky.setState(st, { view: false }); save();
+    if (e.target.type === 'select-one' || e.target.type === 'checkbox') renderSide();
+  });
+  side.addEventListener('change', e => { if (e.target.dataset.f && App.mode === 'libre' && e.target.type === 'text') renderSide(); });
+  side.addEventListener('click', e => {
+    const li = e.target.closest('[data-sel]'); if (li && !e.target.closest('button')) { const [kind, id] = li.dataset.sel.split(':'); select({ kind, id }); return; }
+    const rl = e.target.closest('[data-rec]'); if (rl && !e.target.closest('button')) { const r = App.rec[+rl.dataset.rec]; App.state = Scen.clone(r.state); sky.setState(App.state, { view: true }); syncViewButtons(); select(null); return; }
+    const st = e.target.closest('[data-step]'); if (st) { goStep(+st.dataset.step); return; }
+  });
+
+  /* ---------- Cinéma ---------- */
+  function mdHtml(t) {
+    const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`(.+?)`/g, '<code>$1</code>');
+    let h = '', list = false;
+    t.split(/\n/).forEach(l => {
+      if (/^\s*[-*]\s+/.test(l)) { if (!list) { h += '<ul>'; list = true; } h += `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`; return; }
+      if (list) { h += '</ul>'; list = false; }
+      if (/^###\s+/.test(l)) h += `<h3>${inline(l.replace(/^###\s+/, ''))}</h3>`; else if (l.trim()) h += `<p>${inline(l)}</p>`;
+    });
+    if (list) h += '</ul>'; return h.replace(/<\/p><p>/g, '<br>');
+  }
+  function renderCinema() {
+    const sc = App.sc; if (!sc) return; const s = sc.steps[App.step] || {};
+    side.innerHTML = `<h2>${esc(sc.title || 'Scénario')}</h2>${sc.desc ? `<p class="scen-desc">${esc(sc.desc)}</p>` : ''}
+      <h3>${esc(s.title || '')}</h3><div class="commentary">${mdHtml(s.text || '')}</div>
+      ${sc.errors.length ? `<p class="mute" style="color:var(--coral)">⚠ ${sc.errors.length} ligne(s) non comprise(s) : ${esc(sc.errors.slice(0, 3).join(' · '))}</p>` : ''}
+      <div class="sec"><h2>Étapes</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || 'Étape ' + (i + 1))}</li>`).join('')}</ul></div>
+      <div class="sec"><div class="row"><button data-act="edit-md">📝 Modifier le scénario</button><button data-act="to-libre" title="Reprendre la carte de cette étape en mode libre">✏️ Reprendre en libre</button></div>
+      <div class="row"><button data-act="lib">📚 Exemple et scénarios</button></div></div>`;
+    $('#stepno').textContent = `${App.step + 1} / ${sc.steps.length}`;
+  }
+  function loadScenario(md, step) {
+    const sc = Scen.parse(md); if (!sc.steps.length) { toast('Ce texte ne contient aucune étape (titres « ## »).'); return false; }
+    App.md = md; App.sc = sc; App.step = Math.min(step || 0, sc.steps.length - 1);
+    if (sc.errors.length) toast(`⚠ ${sc.errors.length} ligne(s) non comprise(s), voir le panneau.`);
+    return true;
+  }
+  function goStep(i, instant) {
+    const sc = App.sc; if (!sc) return; i = Math.max(0, Math.min(sc.steps.length - 1, i));
+    const fwd = i === App.step + 1; App.step = i;
+    const r = Scen.stateAt(sc, i);
+    sky.setState(r.state, { stagger: fwd, focus: r.focus, instant: !!instant });
+    syncViewButtons(); renderCinema(); save();
+  }
+  function setMode(m) {
+    stopPlay(); App.mode = m; document.body.classList.toggle('cinema', m === 'cinema'); document.body.classList.toggle('libre', m === 'libre');
+    $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    sky.pending = null; sky.sel = null; sky.focus = null; sky.padL = m === 'libre' ? 70 : 14; hint('');
+    if (m === 'cinema') {
+      if (!App.sc) loadScenario(App.md, App.step);
+      sky.disp = { stars: {}, links: {}, comets: {}, texts: {} };
+      goStep(App.step, false); hint('→ ou Espace : étape suivante · ← : précédente', 3500);
+    } else {
+      sky.sel = App.sel; sky.setState(App.state, { instant: true }); syncViewButtons(); renderSide();
+    }
+    save();
+  }
+  function play() {
+    if (App.playing) return stopPlay(); App.playing = true; $('#playbtn').textContent = '⏸ Pause';
+    if (App.step >= App.sc.steps.length - 1) goStep(0);
+    const tick = () => { if (!App.playing) return; if (App.step >= App.sc.steps.length - 1) return stopPlay(); goStep(App.step + 1); App.timer = setTimeout(tick, dur()); };
+    const dur = () => 4500 + Math.min(9000, (App.sc.steps[App.step].text || '').length * 35);
+    App.timer = setTimeout(tick, dur());
+  }
+  function stopPlay() { App.playing = false; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.textContent = '⏵ Lecture'; }
+  function startReplay(md) { if (!loadScenario(md, 0)) return; App.step = 0; setMode('cinema'); }
+
+  /* ---------- Fenêtres ---------- */
+  function modal(html) { $('#modal .content').innerHTML = html; $('#modal').hidden = false; }
+  function closeModal() { $('#modal').hidden = true; }
+  function download(name, data, type) { const a = document.createElement('a'); a.href = typeof data === 'string' ? URL.createObjectURL(new Blob([data], { type })) : data; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+  const slug = s => String(s || 'carte').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'carte';
+  function recMd() {
+    let prev = Scen.empty();
+    const steps = App.rec.map(r => { const cmds = Scen.diff(prev, r.state); prev = r.state; return { title: r.title, text: r.text || '', cmds }; });
+    return Scen.write(App.state.title, '', steps);
+  }
+  function openExport() {
+    modal(`<h2>💾 Exporter</h2><div class="cards">
+      <button data-act="x-png"><b>🖼️ Image PNG</b><span>la vue actuelle en 1920 × 1200 (carte ou relief)</span></button>
+      <button data-act="x-md-build"><b>📝 Scénario de construction</b><span>la carte du mode libre, rejouée étoile par étoile (.md)</span></button>
+      ${App.rec.length ? `<button data-act="x-md-rec"><b>📝 Mes ${App.rec.length} étapes</b><span>les étapes photographiées, en scénario (.md)</span></button>` : ''}
+      <button data-act="x-md-cinema"><b>🎬 Scénario du cinéma</b><span>« ${esc(App.sc ? App.sc.title : Scen.parse(App.md).title)} » (.md)</span></button>
+    </div><p class="mute" style="margin-top:14px">Un scénario se rouvre avec 📂 Ouvrir ou en le déposant sur la page. C'est un fichier texte : il se lit et se modifie à la main, ou avec une IA (voir ❓).</p>`);
+  }
+  function openEditor() {
+    modal(`<h2>📝 Scénario</h2><p class="mute">Une étape par titre <code>## …</code>, un commentaire en markdown, des commandes dans un bloc <code>\`\`\`ciel</code>. Voir ❓ pour la liste des commandes.</p>
+      <textarea id="mdedit" spellcheck="false">${esc(App.md)}</textarea>
+      <div class="row"><button class="primary" data-act="md-apply">▶ Appliquer et rejouer</button><button data-act="md-copy">📋 Copier</button></div>`);
+  }
+  function openLibrary() {
+    modal(`<h2>📚 Scénarios</h2><div class="cards">
+      <button data-act="lib-example"><b>Qui décide vraiment ?</b><span>la vente d'un logiciel : 6 étapes, avec le relief à la fin</span></button>
+      <button data-act="open"><b>📂 Ouvrir un fichier</b><span>un scénario .md enregistré</span></button>
+      <button data-act="lib-blank"><b>✦ Scénario vide</b><span>un modèle à compléter</span></button>
+    </div>`);
+  }
+  function openHelp() {
+    modal(`<h2>❓ Constellation Lab</h2>
+      <p>Une carte du ciel pour montrer <strong>qui compte</strong> dans une négociation : chaque partie prenante est une étoile, son <strong>éclat</strong> dit son pouvoir de décision, les traits disent les <strong>relations</strong> (plein), les <strong>influences</strong> (pointillé fléché) et les <strong>tensions</strong> (pointillé rouge). En <strong>relief</strong>, la carte se révèle en 3D : la hauteur de chaque étoile porte une troisième information (par défaut, l'intérêt à conclure).</p>
+      <h3>✏️ Mode libre</h3>
+      <ul><li><strong>✦</strong> ou double-clic : placer une étoile ; <strong>↖</strong> : sélectionner et déplacer ; réglages dans le panneau de droite.</li>
+      <li><strong>Relier</strong> : choisir le type de lien, cliquer une étoile puis une autre.</li>
+      <li><strong>☄</strong> : une comète (nouvel entrant) ; <strong>𝑇</strong> : un texte (nom de constellation).</li>
+      <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
+      <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
+      <h3>🎬 Mode cinéma</h3>
+      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation.</p>
+      <h3>Format d'un scénario</h3>
+<pre># Titre du scénario
+&gt; Une phrase de description.
+
+## 1. Titre de l'étape
+Commentaire en **markdown**.
+
+\`\`\`ciel
+etoile V "Le vendeur" 26 55 eclat 4 hauteur 55
+etoile A "L'acheteur" 72 60 eclat 3 couleur bleu gauche
+relation V A
+influence V -> A force 2
+tension V A
+texte "Constellation du Vendeur" 17 78
+comete NV "le nouvel entrant" 49 20 angle -28
+focus V
+\`\`\`</pre>
+      <p>Positions en % de la carte (x de gauche à droite, y de haut en bas). <strong>Éclat</strong> de 1 à 7 ; <strong>hauteur</strong> de −100 à 100 ; couleur <code>or</code>, <code>bleu</code> ou <code>rouge</code>.<br>
+      Autres commandes : <code>eclat ID n</code> · <code>hauteur ID n</code> · <code>deplace ID x y</code> · <code>coupe A B</code> · <code>retire ID</code> · <code>titre …</code> · <code>sous-titre …</code> · <code>axe …</code> (ce que signifie la hauteur) · <code>vue relief</code> / <code>vue carte</code> · <code>rotation oui</code> / <code>non</code>. Les étapes s'additionnent ; <code>focus</code> ne vaut que pour son étape.</p>
+      <p class="mute">Tout reste dans ce navigateur : rien n'est envoyé nulle part.</p>`);
+  }
+
+  /* ---------- Boutons ---------- */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act],[data-mode],[data-view],[data-tool],#spin'); if (!b) return;
+    if (b.id === 'spin') { setView('3d', !sky.spin); return; }
+    if (b.dataset.mode) return setMode(b.dataset.mode);
+    if (b.dataset.view) return setView(b.dataset.view);
+    if (b.dataset.tool) return setTool(b.dataset.tool);
+    const st = App.state;
+    switch (b.dataset.act) {
+      case 'undo': return undo();
+      case 'redo': return redo();
+      case 'help': return openHelp();
+      case 'export': return openExport();
+      case 'open': closeModal(); return $('#file').click();
+      case 'close': return closeModal();
+      case 'lib': return openLibrary();
+      case 'edit-md': return openEditor();
+      case 'del': {
+        const s = App.sel; if (!s) return;
+        edit(x => { if (s.kind === 'star') { delete x.stars[s.id]; x.links = x.links.filter(l => l.a !== s.id && l.b !== s.id); } else if (s.kind === 'comet') delete x.comets[s.id]; else if (s.kind === 'text') delete x.texts[s.id]; else x.links = x.links.filter(l => Scen.linkKey(l) !== s.id); });
+        return select(null);
+      }
+      case 'flip': { const s = App.sel; edit(x => { const l = x.links.find(y => Scen.linkKey(y) === s.id); if (l) { [l.a, l.b] = [l.b, l.a]; App.sel = sky.sel = { kind: 'link', id: Scen.linkKey(l) }; } }); return; }
+      case 'link-from': { setTool('relation'); sky.pending = { from: App.sel.id, type: 'relation', x: 0, y: 0 }; hint('Cliquez la seconde étoile'); return; }
+      case 'snap': {
+        const title = prompt("Titre de cette étape :", `Étape ${App.rec.length + 1}`); if (title == null) return;
+        App.rec.push({ title: title || `Étape ${App.rec.length + 1}`, text: '', state: Scen.clone(st) }); renderSide(); save(); toast(`📸 Étape ${App.rec.length} enregistrée`); return;
+      }
+      case 'rec-del': App.rec.splice(+b.dataset.i, 1); renderSide(); save(); return;
+      case 'play-rec': return startReplay(recMd());
+      case 'play-build': return startReplay(Scen.buildReplay(st));
+      case 'example': if (!confirm('Remplacer la carte actuelle par la carte d\'exemple ?')) return; edit(x => { const n = Scen.stateAt(Scen.parse(Scen.EXAMPLE), 99).state; Object.assign(x, n, { view: x.view, spin: x.spin }); }); return select(null);
+      case 'blank': if (!confirm('Commencer une carte vide ? (↶ annule)')) return; edit(x => { const keep = { view: x.view, spin: x.spin }; Object.keys(x).forEach(k => delete x[k]); Object.assign(x, Scen.empty(), keep); }); App.rec = []; return select(null);
+      case 'first': return goStep(0);
+      case 'prev': stopPlay(); return goStep(App.step - 1);
+      case 'next': stopPlay(); return goStep(App.step + 1);
+      case 'play': return play();
+      case 'full': return toggleFull();
+      case 'to-libre': { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast('La carte de cette étape est reprise en mode libre (↶ pour revenir).'); return; }
+      case 'md-apply': { const md = $('#mdedit').value; if (loadScenario(md, App.step)) { closeModal(); if (App.mode !== 'cinema') setMode('cinema'); else { sky.disp = { stars: {}, links: {}, comets: {}, texts: {} }; goStep(App.step); } } return; }
+      case 'md-copy': navigator.clipboard.writeText($('#mdedit').value).then(() => toast('📋 Copié')); return;
+      case 'lib-example': closeModal(); return startReplay(Scen.EXAMPLE);
+      case 'lib-blank': closeModal(); App.md = Scen.EMPTY_MD; App.sc = null; if (loadScenario(Scen.EMPTY_MD, 0)) { setMode('cinema'); openEditor(); } return;
+      case 'x-png': { const c = sky.png(1920, 1200); c.toBlob(bl => download(slug(sky.target && sky.target.title) + (sky.view === '3d' ? '-relief' : '') + '.png', URL.createObjectURL(bl))); return closeModal(); }
+      case 'x-md-build': download(slug(st.title) + '.md', Scen.buildReplay(st), 'text/markdown'); return closeModal();
+      case 'x-md-rec': download(slug(st.title) + '-etapes.md', recMd(), 'text/markdown'); return closeModal();
+      case 'x-md-cinema': download(slug(App.sc ? App.sc.title : 'scenario') + '.md', App.md, 'text/markdown'); return closeModal();
+    }
+  });
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+  function toggleFull() {
+    const on = !document.body.classList.contains('full'); document.body.classList.toggle('full', on);
+    if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
+    if (!on && document.fullscreenElement) document.exitFullscreen();
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('full'); });
+
+  /* ---------- Clavier ---------- */
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('input, textarea, select')) { if (e.key === 'Escape') e.target.blur(); return; }
+    if (e.key === 'Escape') { if (!$('#modal').hidden) return closeModal(); if (document.body.classList.contains('full')) return toggleFull(); sky.pending = null; select(null); setTool('select'); return; }
+    if (!$('#modal').hidden) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
+    if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); return redo(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === 'v') return setView(sky.view === '3d' ? 'carte' : '3d');
+    if (k === 'r') return setView('3d', !sky.spin);
+    if (k === 'f') return toggleFull();
+    if (App.mode === 'cinema') {
+      if (k === 'arrowright' || k === ' ' || k === 'pagedown') { e.preventDefault(); stopPlay(); goStep(App.step + 1); }
+      else if (k === 'arrowleft' || k === 'pageup') { e.preventDefault(); stopPlay(); goStep(App.step - 1); }
+      else if (k === 'home') goStep(0);
+      return;
+    }
+    const tools = { s: 'select', e: 'star', l: 'relation', i: 'influence', t: 'tension', c: 'comet', x: 'text' };
+    if (tools[k]) return setTool(tools[k]);
+    if ((k === 'delete' || k === 'backspace') && App.sel) { e.preventDefault(); document.querySelector('[data-act="del"]') && $('[data-act="del"]').click(); }
+  });
+
+  /* ---------- Ouvrir un fichier ---------- */
+  function openText(txt) { if (loadScenario(txt, 0)) { App.step = 0; setMode('cinema'); toast(`🎬 « ${esc(App.sc.title || 'Scénario')} » : ${App.sc.steps.length} étapes`); } }
+  $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(openText); e.target.value = ''; });
+  document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dropping'); });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+  document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files[0]; if (f) f.text().then(openText); });
+
+  /* ---------- Démarrage ---------- */
+  const saved = load();
+  const qs = new URLSearchParams(location.search);
+  setTool('select'); hint(''); sky.padL = 70;
+  if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.EXAMPLE : App.md, 0); setMode('cinema'); }
+  else if (saved && saved.mode === 'cinema') { loadScenario(App.md, saved.step || 0); setMode('cinema'); }
+  else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); }
+})();

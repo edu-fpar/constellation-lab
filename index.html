@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="statut" content="proposé">
+<title>Constellation Lab · la carte du ciel des parties prenantes</title>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body class="libre">
+<header id="bar">
+  <div class="brand"><span class="mark">✦</span> Constellation Lab</div>
+  <nav class="modes" aria-label="Mode">
+    <button data-mode="libre" class="on" title="Placer et relier les étoiles">✏️ Libre</button>
+    <button data-mode="cinema" title="Rejouer la carte étape par étape">🎬 Cinéma</button>
+  </nav>
+  <nav class="views" aria-label="Vue">
+    <button data-view="carte" class="on" title="Vue de la carte, à plat (touche V)">🗺️ Carte</button>
+    <button data-view="3d" title="Basculer la carte en relief (touche V)">🧊 Relief</button>
+    <button id="spin" title="Faire tourner la carte en relief (touche R)">⟳</button>
+  </nav>
+  <div class="spacer"></div>
+  <button data-act="open" title="Ouvrir un scénario (.md), ou en déposer un sur la page">📂 Ouvrir</button>
+  <button data-act="export" title="Exporter le scénario ou une image">💾 Exporter</button>
+  <button data-act="help" title="Aide">❓</button>
+</header>
+
+<main id="main">
+  <div id="stage">
+    <canvas id="sky" aria-label="Carte du ciel des parties prenantes"></canvas>
+    <div id="tools" class="only-libre" role="toolbar" aria-label="Outils">
+      <button data-tool="select" class="on" title="Sélectionner et déplacer (S). En relief : glisser une étoile la monte ou la descend">↖</button>
+      <button data-tool="star" title="Placer une étoile (E)">✦</button>
+      <button data-tool="relation" title="Relier deux étoiles : relation, trait plein (L)"><svg viewBox="0 0 24 24"><line x1="3" y1="19" x2="21" y2="5"/></svg></button>
+      <button data-tool="influence" title="Ligne d'influence, en pointillé (I) : de la première étoile vers la seconde"><svg viewBox="0 0 24 24"><line x1="3" y1="19" x2="21" y2="5" stroke-dasharray="3 3"/></svg></button>
+      <button data-tool="tension" title="Tension, en pointillé rouge (T)"><svg viewBox="0 0 24 24"><polyline points="3,19 8,11 12,15 16,7 21,5" class="red"/></svg></button>
+      <button data-tool="comet" title="Comète : un nouvel entrant (C)">☄</button>
+      <button data-tool="text" title="Texte : nom de constellation, remarque (X)">𝑇</button>
+      <hr>
+      <button data-act="undo" title="Annuler (Ctrl+Z)">↶</button>
+      <button data-act="redo" title="Rétablir (Ctrl+Y)">↷</button>
+    </div>
+    <div id="hint" aria-live="polite"></div>
+    <div id="player" class="only-cinema">
+      <button data-act="first" title="Première étape">⏮</button>
+      <button data-act="prev" title="Étape précédente (←)">◀</button>
+      <span id="stepno">1 / 1</span>
+      <button data-act="next" title="Étape suivante (→ ou Espace)">▶</button>
+      <button data-act="play" id="playbtn" title="Lecture continue">⏵ Lecture</button>
+      <button data-act="full" title="Plein écran (F)">⛶</button>
+    </div>
+  </div>
+  <aside id="side"></aside>
+</main>
+
+<div id="modal" hidden><div class="box"><button class="close" data-act="close" title="Fermer (Échap)">✕</button><div class="content"></div></div></div>
+<input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+<div id="toast" hidden></div>
+<script src="js/scenario.js?v=7"></script>
+<script src="js/sky.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+</body>
+</html>

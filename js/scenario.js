@@ -1,0 +1,311 @@
+/* Constellation Lab : modèle de la carte, commandes, scénarios markdown (sans DOM). */
+(function (G) {
+  'use strict';
+  const S = {};
+
+  /* ---------- État de la carte ----------
+     stars : { id: { id, name, x, y, z, eclat, color, left } }   x, y en % de la carte (0-100), z = hauteur (-100..100), éclat 1-7
+     links : [ { a, b, type: relation|influence|tension, force: 1-3 } ]
+     comets : { id: { id, name, x, y, angle } }
+     texts : { id: { id, text, x, y } }
+     view : 'carte' | '3d', spin : bool, axis : libellé de la hauteur */
+  S.empty = () => ({ title: 'Carte des parties prenantes', subtitle: "Éclat de l'étoile : pouvoir de décision · trait plein : relation · pointillé : influence",
+    axis: 'intérêt à conclure', stars: {}, links: [], comets: {}, texts: {}, view: 'carte', spin: false });
+  S.clone = st => JSON.parse(JSON.stringify(st));
+  S.linkKey = l => l.type === 'influence' ? `${l.a}>${l.b}:${l.type}` : `${[l.a, l.b].sort().join('~')}:${l.type}`;
+  S.COLORS = { or: '#fff6d8', bleu: '#cfe6ff', rouge: '#ffc2ae' };
+  S.COLOR_NAMES = { or: 'or', bleu: 'bleu (froid)', rouge: 'rouge (opposant)' };
+
+  const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const num = s => { const v = parseFloat(String(s).replace(',', '.').replace('%', '')); return isFinite(v) ? v : null; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  S.clamp = clamp;
+  function tokens(line) { const out = []; line.replace(/"([^"]*)"|«\s*([^»]*?)\s*»|(\S+)/g, (m, q, g, w) => { out.push(q != null ? { q: q } : g != null ? { q: g } : w); return m; }); return out; }
+  const str = t => typeof t === 'object' ? t.q : t;
+  const isQ = t => typeof t === 'object';
+
+  /** Lit les options « clé valeur » à la suite d'une commande. */
+  function opts(rest) {
+    const o = {};
+    for (let i = 0; i < rest.length; i++) {
+      const k = isQ(rest[i]) ? '' : norm(rest[i]);
+      const v = rest[i + 1] != null ? str(rest[i + 1]) : null;
+      if (['z', 'hauteur', 'profondeur', 'h'].includes(k) && num(v) != null) { o.z = num(v); i++; }
+      else if (['eclat', 'e', 'pouvoir', 'magnitude'].includes(k) && num(v) != null) { o.eclat = num(v); i++; }
+      else if (['couleur', 'teinte'].includes(k) && v) { o.color = norm(v); i++; }
+      else if (['force', 'f'].includes(k) && num(v) != null) { o.force = num(v); i++; }
+      else if (['angle', 'direction'].includes(k) && num(v) != null) { o.angle = num(v); i++; }
+      else if (k === 'gauche') o.left = true;
+      else if (k === 'droite') o.left = false;
+      else if (['or', 'bleu', 'rouge'].includes(k)) o.color = k;
+    }
+    return o;
+  }
+  function pos(rest) { const n = []; let i = 0; for (; i < rest.length && n.length < 2; i++) { const v = isQ(rest[i]) ? null : num(rest[i]); if (v == null || /^[a-z]/i.test(str(rest[i]))) break; n.push(v); } return { xy: n.length === 2 ? n : null, rest: rest.slice(i) }; }
+
+  /** Applique une ligne de commande à l'état. ctx reçoit les effets d'une étape (focus, note). Renvoie une erreur (texte) ou null. */
+  S.exec = function (st, line, ctx) {
+    const t = tokens(line.trim()); if (!t.length) return null;
+    const cmd = norm(str(t[0])), args = t.slice(1);
+    const id = a => str(a).trim();
+    const linkTypes = { relation: 'relation', lien: 'relation', influence: 'influence', tension: 'tension', conflit: 'tension' };
+    switch (cmd) {
+      case 'titre': st.title = args.map(str).join(' '); return null;
+      case 'sous-titre': case 'soustitre': case 'legende': st.subtitle = args.map(str).join(' '); return null;
+      case 'axe': case 'hauteur-signifie': st.axis = args.map(str).join(' '); return null;
+      case 'etoile': case 'star': case 'partie': {
+        if (!args[0]) return 'étoile : identifiant manquant';
+        const k = id(args[0]); let i = 1, name = null;
+        if (args[1] && isQ(args[1])) { name = args[1].q; i = 2; }
+        const p = pos(args.slice(i)), o = opts(p.rest), old = st.stars[k];
+        if (!old && !p.xy) return `étoile ${k} : position manquante (x y en %)`;
+        st.stars[k] = Object.assign({ id: k, name: name || k, x: 50, y: 50, z: 0, eclat: 3, color: 'or', left: false }, old || {},
+          name ? { name } : {}, p.xy ? { x: clamp(p.xy[0], 0, 100), y: clamp(p.xy[1], 0, 100) } : {},
+          o.z != null ? { z: clamp(o.z, -100, 100) } : {}, o.eclat != null ? { eclat: clamp(o.eclat, 1, 7) } : {},
+          o.color && S.COLORS[o.color] ? { color: o.color } : {}, o.left != null ? { left: o.left } : {});
+        return null;
+      }
+      case 'eclat': case 'pouvoir': { const s = st.stars[id(args[0] || '')], v = num(str(args[1] || '')); if (!s || v == null) return 'éclat : ID valeur'; s.eclat = clamp(v, 1, 7); return null; }
+      case 'hauteur': case 'profondeur': { const s = st.stars[id(args[0] || '')], v = num(str(args[1] || '')); if (!s || v == null) return 'hauteur : ID valeur'; s.z = clamp(v, -100, 100); return null; }
+      case 'deplace': case 'deplacer': {
+        const k = id(args[0] || ''), o = st.stars[k] || st.comets[k] || st.texts[k]; if (!o) return `déplace : ${k} inconnu`;
+        const p = pos(args.slice(1)); if (!p.xy) return 'déplace : ID x y'; o.x = clamp(p.xy[0], 0, 100); o.y = clamp(p.xy[1], 0, 100);
+        const oo = opts(p.rest); if (oo.z != null && st.stars[k]) o.z = clamp(oo.z, -100, 100); if (oo.angle != null && st.comets[k]) o.angle = oo.angle; return null;
+      }
+      case 'relation': case 'lien': case 'influence': case 'tension': case 'conflit': {
+        const a = args.filter(x => !['->', '→', '--', '—', 'vers'].includes(str(x)));
+        const A = id(a[0] || ''), B = id(a[1] || '');
+        if (!st.stars[A] || !st.stars[B]) return `${cmd} : étoiles ${A} ou ${B} inconnues`;
+        const l = { a: A, b: B, type: linkTypes[cmd], force: clamp(opts(a.slice(2)).force || 1, 1, 3) };
+        const key = S.linkKey(l); st.links = st.links.filter(x => S.linkKey(x) !== key); st.links.push(l); return null;
+      }
+      case 'coupe': case 'couper': {
+        const a = args.filter(x => !['->', '→', '--'].includes(str(x))), A = id(a[0] || ''), B = id(a[1] || '');
+        const n = st.links.length; st.links = st.links.filter(l => !((l.a === A && l.b === B) || (l.a === B && l.b === A)));
+        return n === st.links.length ? `coupe : pas de lien entre ${A} et ${B}` : null;
+      }
+      case 'comete': case 'comet': {
+        const k = id(args[0] || ''); if (!k) return 'comète : identifiant manquant'; let i = 1, name = null;
+        if (args[1] && isQ(args[1])) { name = args[1].q; i = 2; }
+        const p = pos(args.slice(i)), o = opts(p.rest), old = st.comets[k];
+        if (!old && !p.xy) return `comète ${k} : position manquante`;
+        st.comets[k] = Object.assign({ id: k, name: name || '', x: 50, y: 20, angle: -28 }, old || {}, name != null ? { name } : {},
+          p.xy ? { x: clamp(p.xy[0], 0, 100), y: clamp(p.xy[1], 0, 100) } : {}, o.angle != null ? { angle: o.angle } : {});
+        return null;
+      }
+      case 'texte': case 'constellation': case 'note-carte': {
+        let k, text, i;
+        if (isQ(args[0])) { text = args[0].q; k = 'T_' + norm(text).replace(/[^a-z0-9]+/g, '_').slice(0, 24); i = 1; }
+        else { k = id(args[0] || ''); text = args[1] && isQ(args[1]) ? args[1].q : null; i = text != null ? 2 : 1; }
+        const p = pos(args.slice(i)), old = st.texts[k];
+        if (!old && (!p.xy || text == null)) return 'texte : "Texte" x y';
+        st.texts[k] = Object.assign({ id: k, text: '', x: 50, y: 50 }, old || {}, text != null ? { text } : {}, p.xy ? { x: clamp(p.xy[0], 0, 100), y: clamp(p.xy[1], 0, 100) } : {});
+        return null;
+      }
+      case 'retire': case 'retirer': case 'efface': case 'supprime': {
+        const k = id(args[0] || '');
+        if (st.stars[k]) { delete st.stars[k]; st.links = st.links.filter(l => l.a !== k && l.b !== k); return null; }
+        if (st.comets[k]) { delete st.comets[k]; return null; }
+        if (st.texts[k]) { delete st.texts[k]; return null; }
+        return `retire : ${k} inconnu`;
+      }
+      case 'vue': { const v = norm(str(args[0] || '')); st.view = /3d|relief|espace/.test(v) ? '3d' : 'carte'; return null; }
+      case 'rotation': case 'tourne': { const v = norm(str(args[0] || 'oui')); st.spin = !/non|stop|off|arret/.test(v); return null; }
+      case 'focus': case 'regard': if (ctx) ctx.focus = args.map(id); return null;
+      case 'vide': case 'efface-tout': { const keep = { title: st.title, subtitle: st.subtitle, axis: st.axis }; Object.assign(st, S.empty(), keep); return null; }
+      default: return `commande inconnue : ${str(t[0])}`;
+    }
+  };
+
+  /* ---------- Scénario markdown ---------- */
+  const FENCE = /^(```|~~~)\s*(ciel|carte|scene|sc[eè]ne|actions|script|canevas)\s*$/i;
+  S.parse = function (md) {
+    const lines = md.replace(/\r/g, '').split('\n');
+    const sc = { title: '', desc: '', steps: [], errors: [] };
+    let cur = null, inBlock = false, fence = '';
+    const newStep = title => { cur = { title, text: [], cmds: [] }; sc.steps.push(cur); };
+    lines.forEach((ln, i) => {
+      if (inBlock) {
+        if (ln.trim().startsWith(fence)) { inBlock = false; return; }
+        const c = ln.trim(); if (c && !c.startsWith('#') && !c.startsWith('//')) cur.cmds.push({ line: c, n: i + 1 });
+        return;
+      }
+      const m = ln.match(FENCE);
+      if (m) { if (!cur) newStep(''); inBlock = true; fence = m[1]; return; }
+      if (/^#\s+/.test(ln) && !sc.title && !cur) { sc.title = ln.replace(/^#\s+/, '').trim(); return; }
+      if (/^##\s+/.test(ln)) { newStep(ln.replace(/^##\s+/, '').trim()); return; }
+      if (!cur && /^>\s?/.test(ln) && !sc.desc) { sc.desc = ln.replace(/^>\s?/, '').trim(); return; }
+      if (!cur) { if (ln.trim()) newStep(''); else return; }
+      cur.text.push(ln);
+    });
+    sc.steps.forEach(s => { s.text = s.text.join('\n').trim(); });
+    sc.steps = sc.steps.filter(s => s.title || s.text || s.cmds.length);
+    // Vérification : on joue tout le scénario une fois.
+    const st = S.empty();
+    sc.steps.forEach(s => s.cmds.forEach(c => { const e = S.exec(st, c.line, {}); if (e) sc.errors.push(`ligne ${c.n} : ${e}`); }));
+    return sc;
+  };
+
+  /** État après l'étape i (cumulatif) et effets propres à l'étape. */
+  S.stateAt = function (sc, i) {
+    const st = S.empty(), ctx = {};
+    for (let k = 0; k <= i && k < sc.steps.length; k++) {
+      const c = k === i ? ctx : {};
+      sc.steps[k].cmds.forEach(x => S.exec(st, x.line, c));
+    }
+    return { state: st, focus: ctx.focus || null };
+  };
+
+  /* ---------- Écrire des commandes ---------- */
+  const r1 = v => String(Math.round(v * 10) / 10).replace(/\.0$/, '');
+  const q = s => `"${String(s).replace(/"/g, "'")}"`;
+  S.starCmd = s => `etoile ${s.id} ${q(s.name)} ${r1(s.x)} ${r1(s.y)} eclat ${r1(s.eclat)}${s.z ? ' hauteur ' + r1(s.z) : ''}${s.color !== 'or' ? ' couleur ' + s.color : ''}${s.left ? ' gauche' : ''}`;
+  S.linkCmd = l => `${l.type} ${l.a}${l.type === 'influence' ? ' -> ' : ' '}${l.b}${l.force > 1 ? ' force ' + l.force : ''}`;
+  S.cometCmd = c => `comete ${c.id} ${q(c.name)} ${r1(c.x)} ${r1(c.y)} angle ${r1(c.angle)}`;
+  S.textCmd = t => `texte ${t.id} ${q(t.text)} ${r1(t.x)} ${r1(t.y)}`;
+
+  /** Commandes qui font passer de l'état a à l'état b. */
+  S.diff = function (a, b) {
+    const out = [];
+    if (a.title !== b.title) out.push(`titre ${b.title}`);
+    if (a.subtitle !== b.subtitle) out.push(`sous-titre ${b.subtitle}`);
+    if (a.axis !== b.axis) out.push(`axe ${b.axis}`);
+    Object.keys(a.stars).filter(k => !b.stars[k]).forEach(k => out.push(`retire ${k}`));
+    Object.keys(a.comets).filter(k => !b.comets[k]).forEach(k => out.push(`retire ${k}`));
+    Object.keys(a.texts).filter(k => !b.texts[k]).forEach(k => out.push(`retire ${k}`));
+    const ak = new Set(a.links.map(S.linkKey)), bk = new Set(b.links.map(S.linkKey));
+    a.links.filter(l => !bk.has(S.linkKey(l)) && b.stars[l.a] && b.stars[l.b]).forEach(l => out.push(`coupe ${l.a} ${l.b}`));
+    Object.values(b.stars).forEach(s => {
+      const o = a.stars[s.id];
+      if (!o || o.name !== s.name || o.color !== s.color || o.left !== s.left) { out.push(S.starCmd(s)); return; }
+      if (o.x !== s.x || o.y !== s.y) out.push(`deplace ${s.id} ${r1(s.x)} ${r1(s.y)}`);
+      if (o.eclat !== s.eclat) out.push(`eclat ${s.id} ${r1(s.eclat)}`);
+      if (o.z !== s.z) out.push(`hauteur ${s.id} ${r1(s.z)}`);
+    });
+    b.links.forEach(l => { const old = a.links.find(x => S.linkKey(x) === S.linkKey(l)); if (!old || old.force !== l.force) out.push(S.linkCmd(l)); });
+    Object.values(b.comets).forEach(c => { const o = a.comets[c.id]; if (!o || JSON.stringify(o) !== JSON.stringify(c)) out.push(S.cometCmd(c)); });
+    Object.values(b.texts).forEach(t => { const o = a.texts[t.id]; if (!o || JSON.stringify(o) !== JSON.stringify(t)) out.push(S.textCmd(t)); });
+    if (a.view !== b.view) out.push(`vue ${b.view === '3d' ? 'relief' : 'carte'}`);
+    if (a.spin !== b.spin) out.push(`rotation ${b.spin ? 'oui' : 'non'}`);
+    return out;
+  };
+
+  /** Écrit un scénario markdown à partir d'une liste d'étapes { title, text, cmds:[string] }. */
+  S.write = function (title, desc, steps) {
+    let md = `# ${title}\n` + (desc ? `> ${desc}\n` : '') + '\n';
+    steps.forEach((s, i) => {
+      md += `## ${s.title || 'Étape ' + (i + 1)}\n` + (s.text ? s.text.trim() + '\n' : '') + '\n';
+      if (s.cmds.length) md += '```ciel\n' + s.cmds.join('\n') + '\n```\n\n';
+    });
+    return md.trim() + '\n';
+  };
+
+  /** Scénario qui rejoue la construction d'une carte, élément par élément. */
+  S.buildReplay = function (st) {
+    const steps = [], have = new Set();
+    const base = S.empty();
+    const head = [];
+    if (st.title !== base.title) head.push(`titre ${st.title}`);
+    if (st.subtitle !== base.subtitle) head.push(`sous-titre ${st.subtitle}`);
+    if (st.axis !== base.axis) head.push(`axe ${st.axis}`);
+    head.push('vue carte', 'rotation non');
+    steps.push({ title: 'Le ciel', text: '', cmds: head });
+    Object.values(st.stars).forEach(s => {
+      have.add(s.id);
+      const cmds = [S.starCmd(Object.assign({}, s, { z: s.z }))];
+      st.links.filter(l => (l.a === s.id || l.b === s.id) && have.has(l.a) && have.has(l.b) && l.type === 'relation').forEach(l => cmds.push(S.linkCmd(l)));
+      cmds.push(`focus ${s.id}`);
+      steps.push({ title: s.name, text: '', cmds });
+    });
+    const infl = st.links.filter(l => l.type !== 'relation');
+    if (infl.length) steps.push({ title: "Les lignes d'influence", text: '', cmds: infl.map(S.linkCmd) });
+    Object.values(st.comets).forEach(c => steps.push({ title: c.name || 'Un nouvel entrant', text: '', cmds: [S.cometCmd(c)] }));
+    const tx = Object.values(st.texts);
+    if (tx.length) steps.push({ title: 'Vue d\'ensemble', text: '', cmds: tx.map(S.textCmd) });
+    if (Object.values(st.stars).some(s => s.z)) steps.push({ title: 'En relief', text: `La hauteur de chaque étoile : *${st.axis}*. Faites pivoter la carte.`, cmds: ['vue relief', 'rotation oui'] });
+    return S.write(st.title, 'Rejouer la construction de la carte', steps);
+  };
+
+  /* ---------- Exemple fourni ---------- */
+  S.EXAMPLE = `# Qui décide vraiment ?
+> Vente d'un logiciel à une entreprise : la carte des parties prenantes, des deux côtés de la table.
+
+## 1. Le camp du vendeur
+Le vendeur ne négocie jamais seul. **Sa direction** fixe les limites, **le juriste** relit le contrat, **le commercial** connaît le client.
+
+\`\`\`ciel
+titre Carte des parties prenantes
+etoile V "Le vendeur" 26 55 eclat 4 hauteur 55
+etoile VD "Sa direction" 31.3 33.3 eclat 5 hauteur 15
+etoile VJ "Le juriste" 19.8 41.7 eclat 2 hauteur -35 gauche
+etoile VC "Le commercial" 22.9 70 eclat 2 hauteur 85
+relation V VD
+relation V VJ
+relation V VC
+relation VD VJ
+texte CV "Constellation du Vendeur" 17 78
+focus V
+\`\`\`
+
+## 2. En face, l'acheteur
+L'acheteur est celui qu'on voit. Mais derrière lui, **le contrôleur de gestion** surveille le budget, et **l'utilisateur** vivra avec le logiciel tous les jours.
+
+\`\`\`ciel
+etoile A "L'acheteur" 71.9 60 eclat 3 hauteur 30
+etoile CG "Le contrôleur" 83.3 43.3 eclat 3 hauteur -60
+etoile UF "L'utilisateur" 64.6 78.3 eclat 2 hauteur 90
+relation A CG
+relation A UF
+texte CA "Constellation de l'Acheteur" 67 88
+focus A
+\`\`\`
+
+## 3. L'étoile la plus brillante
+**Le décideur** n'est pas à la table. C'est pourtant lui qui signera : son étoile est la plus brillante de la carte.
+
+*Question pour la salle : qui, dans votre dernière négociation, était le décideur ?*
+
+\`\`\`ciel
+etoile DG "Le décideur" 72.9 28.3 eclat 7 hauteur -25
+relation A DG
+relation DG CG
+focus DG
+\`\`\`
+
+## 4. Les lignes d'influence
+Les pointillés ne sont pas des relations officielles : ce sont des **influences**. La direction du vendeur connaît celle de l'acheteur ; le juriste parle au contrôleur.
+
+\`\`\`ciel
+influence VD -> DG
+influence V -> A
+influence VJ -> CG
+\`\`\`
+
+## 5. Un nouvel entrant
+Une comète traverse la carte : **un concurrent** vient d'être invité à présenter son offre. Les éclats vont bouger.
+
+\`\`\`ciel
+comete NV "le nouvel entrant" 49 20 angle -28
+eclat A 4
+focus NV
+\`\`\`
+
+## 6. En relief : qui veut vraiment l'accord ?
+La carte n'était pas plate. La **hauteur** de chaque étoile, c'est son *intérêt à conclure*.
+
+- Le décideur brille, mais il est **bas** : il n'a pas besoin de cet accord.
+- L'utilisateur brille peu, mais il est **tout en haut** : c'est lui qui le veut.
+
+**Stratégie** : faire porter le dossier par l'utilisateur auprès du décideur.
+
+\`\`\`ciel
+vue relief
+rotation oui
+\`\`\`
+`;
+
+  S.EMPTY_MD = `# Nouvelle carte\n\n## 1. Première étape\nCommentaire de l'étape.\n\n\`\`\`ciel\netoile A "Partie A" 30 50 eclat 4\netoile B "Partie B" 70 50 eclat 4\nrelation A B\n\`\`\`\n`;
+
+  G.Scen = S;
+  if (typeof module !== 'undefined') module.exports = S;
+})(typeof window !== 'undefined' ? window : globalThis);

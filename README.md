@@ -1,0 +1,71 @@
+# Constellation Lab : la carte du ciel des parties prenantes
+
+Un outil pour dessiner, devant une classe, **qui compte dans une négociation**. Chaque partie prenante est une étoile :
+
+- son **éclat** dit son pouvoir de décision ;
+- les traits disent les **relations** (trait plein), les **influences** (pointillé fléché) et les **tensions** (pointillé rouge) ;
+- une **comète** représente un nouvel entrant.
+
+Le bouton **🧊 Relief** bascule la carte en 3D : on découvre que les étoiles n'étaient pas sur le même plan. Leur **hauteur** porte une troisième information, par défaut l'*intérêt à conclure*. On peut faire pivoter la carte ou la laisser tourner.
+
+Le visuel reprend la planche 20 « Carte du ciel » de la galerie des styles de Nego Manga.
+
+Statut : **prototype, en français seulement.**
+
+## Lancer
+
+Ouvrir `index.html` dans un navigateur : en double-cliquant, ou servi par UwAmp (`http://localhost/edu-fpar/constellation-lab/`). Il n'y a aucune dépendance, aucune installation, et rien n'est envoyé nulle part. La carte est gardée dans le navigateur.
+
+`index.html?cinema&exemple` ouvre directement l'exemple en mode cinéma.
+
+## Deux modes
+
+- **✏️ Libre** : placer les étoiles (outil ✦ ou double-clic), les déplacer, les relier, régler leur éclat, leur hauteur et leur couleur. En relief, faire glisser une étoile la monte ou la descend. ↶ ↷ annulent ou rétablissent.
+- **🎬 Cinéma** : la carte se construit étape par étape, comme le mode cinéma de Capital Lab. Les étoiles apparaissent et s'allument, les liens se tracent, et un commentaire accompagne chaque étape. Touches : <kbd>→</kbd> pour avancer, <kbd>←</kbd> pour revenir, <kbd>F</kbd> pour le plein écran.
+
+Il y a trois façons d'obtenir un scénario :
+
+1. **📸 Ajouter l'état actuel comme étape**, en mode libre : chaque photo de la carte devient une étape.
+2. **🎬 Rejouer la construction** : une étape par étoile, dans l'ordre où elles ont été placées, puis le relief.
+3. **Écrire ou modifier le scénario à la main** (📝) : c'est un fichier markdown, que l'on peut aussi faire écrire par une IA.
+
+## Format d'un scénario
+
+````markdown
+# Qui décide vraiment ?
+> Une phrase de description.
+
+## 1. Le camp du vendeur
+Commentaire de l'étape, en **markdown**.
+
+```ciel
+etoile V "Le vendeur" 26 55 eclat 4 hauteur 55
+etoile VD "Sa direction" 31 33 eclat 5 couleur bleu gauche
+relation V VD
+influence VD -> DG force 2
+tension V A
+texte "Constellation du Vendeur" 17 78
+comete NV "le nouvel entrant" 49 20 angle -28
+focus V
+```
+````
+
+- **Positions** : en % de la carte (x de gauche à droite, y de haut en bas).
+- **Éclat** : de 1 à 7.
+- **Hauteur** : de −100 à 100.
+- **Couleurs** : `or`, `bleu` ou `rouge`.
+
+Autres commandes : `eclat ID n`, `hauteur ID n`, `deplace ID x y`, `coupe A B`, `retire ID`, `titre …`, `sous-titre …`, `axe …` (ce que signifie la hauteur), `vue relief` ou `vue carte`, `rotation oui` ou `non`.
+
+Les étapes s'additionnent : chaque étape repart de la carte laissée par la précédente. `focus` ne vaut que pour son étape.
+
+## Fichiers
+
+```
+index.html · style.css
+js/scenario.js   le modèle : commandes, lecture et écriture des scénarios (sans DOM, testable dans Node)
+js/sky.js        le rendu Canvas 2D, avec une 3D faite main (caméra en orbite, perspective)
+js/app.js        l'interface : outils, panneau, cinéma, export PNG et .md
+```
+
+Auteur : François Parlant.
