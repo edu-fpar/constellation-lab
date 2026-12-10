@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="statut" content="proposé">
 <title>Constellation Lab · la carte du ciel des parties prenantes</title>
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body class="libre">
 <header id="bar">
@@ -24,6 +24,7 @@
   <button data-act="export" title="Exporter le scénario ou une image">💾 Exporter</button>
   <button data-act="share" title="Partager : liens de l'appli, du scénario, de l'étape ; QR codes (Q : QR code dans le coin de la carte)">↗ Partager</button>
   <button data-act="help" title="Aide">❓</button>
+  <nav class="langs" aria-label="Langue"><button data-act="lang" data-l="fr" title="Français">FR</button><button data-act="lang" data-l="en" title="English">EN</button><button data-act="lang" data-l="es" title="Español">ES</button></nav>
 </header>
 
 <main id="main">
@@ -64,9 +65,10 @@
 <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
 <div id="toast" hidden></div>
 <script src="vendor/qrcode.js"></script>
-<script src="js/scenario.js?v=30"></script>
-<script src="js/voice.js?v=30"></script>
-<script src="js/sky.js?v=30"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/i18n.js?v=31"></script>
+<script src="js/scenario.js?v=31"></script>
+<script src="js/voice.js?v=31"></script>
+<script src="js/sky.js?v=31"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>

@@ -173,7 +173,7 @@
       ctx.beginPath(); ctx.moveTo(a2.x - 5 * base, a2.y + 9 * base); ctx.lineTo(a2.x, a2.y); ctx.lineTo(a2.x + 5 * base, a2.y + 9 * base); ctx.stroke();
       ctx.globalAlpha = .85 * m; ctx.fillStyle = GOLD; ctx.font = `italic ${13 * base}px Georgia, serif`; ctx.textAlign = 'center';
       ctx.textAlign = 'left';
-      const parts = String(st.axis).split(/\s+ou\s+/).map(t => t.replace(/\s*\((en )?(haut|bas)\)\s*/g, '').trim());
+      const parts = String(st.axis).split(/\s+(?:ou|or|o)\s+/).map(t => t.replace(/\s*\((?:en )?(?:haut|bas|top|bottom|above|below|arriba|abajo)\)\s*/gi, '').trim());
       if (parts.length === 2) { ctx.fillText('↑ ' + parts[0], a2.x + 9 * base, a2.y + 4 * base); ctx.fillText('↓ ' + parts[1], a1.x + 9 * base, a1.y + 4 * base); }
       else ctx.fillText(st.axis, a2.x + 9 * base, a2.y + 4 * base);
     }
@@ -260,7 +260,7 @@
         if (labels.indexOf(M) > labels.indexOf(L) && M.al > .01 && !!M.s.left === !!L.s.left) row++; // noms empilés
       }
       const off = Math.max(10 * base, r * 1.8 + 4 * base);
-      ctx.fillText(String(L.s.name).toLocaleUpperCase('fr'), L.p.x + (L.s.left ? -off : off), L.p.y + (flare ? -fs * .9 : 0) - row * fs * 1.35);
+      ctx.fillText(String(L.s.name).toLocaleUpperCase(document.documentElement.lang || 'fr'), L.p.x + (L.s.left ? -off : off), L.p.y + (flare ? -fs * .9 : 0) - row * fs * 1.35);
     }
     ctx.restore();
     // Comètes
@@ -293,10 +293,10 @@
     const left = W / 2 - W0 / 2 * base + 30 * base, top = H / 2 - H0 / 2 * base;
     ctx.save(); ctx.fillStyle = GOLD; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.font = `${20 * base}px Georgia, serif`; try { ctx.letterSpacing = `${5 * base}px`; } catch (e) { }
-    ctx.fillText(String(st.title).toLocaleUpperCase('fr'), Math.max(opts.padL != null ? opts.padL : (this.padL || 14), left), top + 40 * base);
+    ctx.fillText(String(st.title).toLocaleUpperCase(document.documentElement.lang || 'fr'), Math.max(opts.padL != null ? opts.padL : (this.padL || 14), left), top + 40 * base);
     try { ctx.letterSpacing = '0px'; } catch (e) { }
     ctx.font = `italic ${12 * base}px Georgia, serif`; ctx.globalAlpha = .85; ctx.fillText(st.subtitle, Math.max(opts.padL != null ? opts.padL : (this.padL || 14), left), top + 62 * base);
-    if (m > .02) { ctx.globalAlpha = .85 * m; ctx.fillText(`Hauteur de l'étoile : ${st.axis}`, Math.max(opts.padL != null ? opts.padL : (this.padL || 14), left), top + 80 * base); }
+    if (m > .02) { ctx.globalAlpha = .85 * m; ctx.fillText((window.Scen ? Scen.T("Hauteur de l'étoile : {axe}", { axe: st.axis }) : st.axis), Math.max(opts.padL != null ? opts.padL : (this.padL || 14), left), top + 80 * base); }
     ctx.globalAlpha = .6; ctx.textAlign = 'right'; ctx.font = `${11 * base}px Georgia, serif`; try { ctx.letterSpacing = `${3 * base}px`; } catch (e) { }
     if (!opts.noFooter) ctx.fillText('CONSTELLATION LAB', Math.min(W - 14, W / 2 + W0 / 2 * base - 30 * base), top + (H0 - 20) * base);
     ctx.restore();

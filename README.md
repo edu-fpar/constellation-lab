@@ -51,7 +51,7 @@ Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adr
 
 - **Scénario fourni** : `?scenario=sources-cachees&lang=fr&etape=4`. L'identifiant (`qui-decide`, `sources-cachees`) est le même dans toutes les langues.
 - **Scénario personnel** : `?lang=fr&etape=4#scenario=…`. Le texte du scénario est compressé dans le lien lui-même, rien n'est envoyé à un serveur.
-- **Langue** : `lang=fr`, `en` ou `es`. L'interface et les scénarios n'existent qu'en français pour l'instant : un lien `en` ou `es` ouvre la version française, avec un message. Une traduction de scénario s'ajoutera dans `langs` de `Scen.EXAMPLES`, sans changer les liens.
+- **Langue** : `lang=fr`, `en` ou `es` : langue de l'interface et du scénario. Un scénario pas encore traduit s'ouvre en français.
 - **↗ Partager** (barre du haut, et panneau du cinéma) ouvre un menu :
   - les liens de **l'appli**, du **scénario** en cours (depuis le début) et de **l'étape** affichée, chacun avec « 📋 Copier » et, sur téléphone, « ↗ Envoyer… » (la feuille de partage du système) ;
   - le **QR code** de l'appli ou du scénario, en grand, et « 📌 Afficher dans le coin de la carte ».
@@ -77,13 +77,17 @@ Il y a trois façons d'obtenir un scénario :
 2. **🎬 Rejouer la construction** : une étape par étoile, dans l'ordre où elles ont été placées, puis le relief.
 3. **Écrire ou modifier le scénario à la main** (📝) : c'est un fichier markdown, que l'on peut aussi faire écrire par une IA.
 
+## Langues
+
+L'interface existe en **français, anglais et espagnol** (FR · EN · ES en haut à droite). La langue vient du lien (`?lang=`), sinon du dernier choix, sinon de la langue du navigateur. La demande pour l'IA est écrite dans la langue de l'interface ; les mots-clés des commandes (`etoile`, `relation`…) restent en français dans toutes les langues.
+
 ## La bibliothèque
 
-**📚 Bibliothèque** regroupe :
+**📚 Bibliothèque** regroupe, avec un onglet par langue (ouvert sur celle de l'interface) :
 
 - les **scénarios fournis** :
-  - **Les sources cachées** (ouvert par défaut) : vu du dessus, vendeur·euse et acheteur·euse semblent rayonner. La carte bascule lentement, et l'on découvre sous chaque étoile la vraie source de la lumière : la direction côté vente, la personne qui décide côté achat. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché.
-  - **Qui décide vraiment ?** : la vente d'un logiciel, avec le relief à la fin.
+  - **Les sources cachées** (ouvert par défaut) : vu du dessus, vendeur·euse et acheteur·euse semblent rayonner. La carte bascule lentement, et l'on découvre sous chaque étoile la vraie source de la lumière : la direction côté vente, la personne qui décide côté achat. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché. En français, anglais et espagnol.
+  - **Qui décide vraiment ?** : la vente d'un logiciel, avec le relief à la fin (en français).
 - **vos scénarios** : « 💾 Garder dans ma bibliothèque », en mode cinéma. Ils restent dans ce navigateur ; pour les transmettre, exportez-les en `.md`.
 
 ## Faire deviner
@@ -128,6 +132,7 @@ Les étapes s'additionnent : chaque étape repart de la carte laissée par la pr
 ```
 index.html · style.css
 vendor/qrcode.js QR codes (Kazuhiko Arase, licence MIT)
+js/i18n.js       la traduction de l'interface (FR, EN, ES) et l'aide en anglais et en espagnol
 js/scenario.js   le modèle : commandes, lecture et écriture des scénarios (sans DOM, testable dans Node)
 js/sky.js        le rendu Canvas 2D, avec une 3D faite main (caméra en orbite, perspective)
 js/app.js        l'interface : outils, panneau, cinéma, export PNG et .md

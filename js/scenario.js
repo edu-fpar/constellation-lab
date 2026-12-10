@@ -10,8 +10,10 @@
      texts : { id: { id, text, x, y } }
      view : 'carte' | '3d', spin : bool, axis : libellé de la hauteur, names : afficher les noms
      Une étoile peut avoir hidden: true (nom masqué, à faire deviner). */
-  S.empty = () => ({ title: 'Carte des parties prenantes', subtitle: "Éclat de l'étoile : pouvoir de décision · trait plein : relation · pointillé : influence",
-    axis: 'intérêt à conclure', stars: {}, links: [], comets: {}, texts: {}, view: 'carte', spin: false, names: true });
+  /** Traduction de l'interface (remplacée par I18N.T dans la page). */
+  S.T = window.I18N ? I18N.T : (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => v && v[k] != null ? v[k] : m);
+  S.empty = () => ({ title: S.T('Carte des parties prenantes'), subtitle: S.T("Éclat de l'étoile : pouvoir de décision · trait plein : relation · pointillé : influence"),
+    axis: S.T('intérêt à conclure'), stars: {}, links: [], comets: {}, texts: {}, view: 'carte', spin: false, names: true });
   S.clone = st => JSON.parse(JSON.stringify(st));
   S.linkKey = l => l.type === 'influence' ? `${l.a}>${l.b}:${l.type}` : `${[l.a, l.b].sort().join('~')}:${l.type}`;
   S.COLORS = { or: '#fff6d8', bleu: '#cfe6ff', rouge: '#ffc2ae' };
@@ -238,7 +240,7 @@
     if (st.subtitle !== base.subtitle) head.push(`sous-titre ${st.subtitle}`);
     if (st.axis !== base.axis) head.push(`axe ${st.axis}`);
     head.push('vue carte', 'rotation non');
-    steps.push({ title: 'Le ciel', text: '', cmds: head });
+    steps.push({ title: S.T('Le ciel'), text: '', cmds: head });
     Object.values(st.stars).forEach(s => {
       have.add(s.id);
       const cmds = [S.starCmd(Object.assign({}, s, { z: s.z }))];
@@ -247,12 +249,12 @@
       steps.push({ title: s.name, text: '', cmds });
     });
     const infl = st.links.filter(l => l.type !== 'relation');
-    if (infl.length) steps.push({ title: "Les lignes d'influence", text: '', cmds: infl.map(S.linkCmd) });
-    Object.values(st.comets).forEach(c => steps.push({ title: c.name || 'Un nouvel entrant', text: '', cmds: [S.cometCmd(c)] }));
+    if (infl.length) steps.push({ title: S.T("Les lignes d'influence"), text: '', cmds: infl.map(S.linkCmd) });
+    Object.values(st.comets).forEach(c => steps.push({ title: c.name || S.T('Un nouvel entrant'), text: '', cmds: [S.cometCmd(c)] }));
     const tx = Object.values(st.texts);
-    if (tx.length) steps.push({ title: 'Vue d\'ensemble', text: '', cmds: tx.map(S.textCmd) });
-    if (Object.values(st.stars).some(s => s.z)) steps.push({ title: 'En relief', text: `La hauteur de chaque étoile : *${st.axis}*. Faites pivoter la carte.`, cmds: ['vue relief', 'rotation oui'] });
-    return S.write(st.title, 'Rejouer la construction de la carte', steps);
+    if (tx.length) steps.push({ title: S.T('Vue d\'ensemble'), text: '', cmds: tx.map(S.textCmd) });
+    if (Object.values(st.stars).some(s => s.z)) steps.push({ title: S.T('En relief'), text: S.T('La hauteur de chaque étoile : *{axe}*. Faites pivoter la carte.', { axe: st.axis }), cmds: ['vue relief', 'rotation oui'] });
+    return S.write(st.title, S.T('Rejouer la construction de la carte'), steps);
   };
 
   /* ---------- Exemple fourni ---------- */
@@ -353,6 +355,222 @@ La carte n'était pas plate. La hauteur de chaque étoile, c'est son intérêt �
 
 \`\`\`ciel
 vue relief
+rotation oui
+\`\`\`
+`;
+  S.TWIST_EN = `# The hidden sources
+> Seen from above, the seller and the buyer shine. In 3D, you discover where the light really comes from.
+
+## 1. Face to face
+The seller and the buyer face each other. Two stars shine on the map.
+
+*Question for the room: in this negotiation, who has the power?*
+
+\`\`\`voix
+On the selling side and the buying side, two people face each other. Two stars shine on the map. In this negotiation, who has the power?
+\`\`\`
+
+\`\`\`ciel
+titre The hidden sources
+sous-titre Star brightness: radiance · solid line: relationship · dotted: influence
+axe at the table (top) or behind the scenes (bottom)
+etoile V "Seller" 32 52 eclat 2.5 hauteur 45 gauche
+etoile VD "Their management" 32 52 eclat 7 hauteur -70 gauche masque
+etoile A "Buyer" 68 52 eclat 2.5 hauteur 45
+etoile DG "Decision-maker" 68 52 eclat 7 hauteur -70 masque
+relation V A
+focus V A
+\`\`\`
+
+## 2. The selling side and its circle
+Around the seller, two people are under influence: the **lawyer** and the **sales rep**.
+
+It really looks as if their light comes from the star at the table…
+
+\`\`\`voix
+On the selling side, two people orbit around the seller: the lawyer and the sales rep. It really looks as if their light comes from the seller.
+\`\`\`
+
+\`\`\`ciel
+etoile VJ "Lawyer" 18 35 eclat 2 hauteur 10 gauche
+etoile VC "Sales rep" 20 72 eclat 2 hauteur 20 gauche
+influence VD -> VJ
+influence VD -> VC
+\`\`\`
+
+## 3. The buying side and its circle
+Opposite, the same thing: the **controller** and the **user** seem to revolve around the buyer.
+
+*Let the room describe the map before moving on.*
+
+\`\`\`voix
+Opposite, the same thing: the controller and the user seem to revolve around the buyer. It really looks as if all the influence comes from the two people at the table.
+\`\`\`
+
+\`\`\`ciel
+etoile CG "Controller" 82 35 eclat 2 hauteur 10
+etoile UF "User" 80 72 eclat 2 hauteur 20
+influence DG -> CG
+influence DG -> UF
+\`\`\`
+
+## 4. What if the map wasn't flat?
+The map slowly tilts. Look **beneath** each of the two stars at the table.
+
+*What can you see? Who are these two points? Let them search.*
+
+\`\`\`voix
+What if the map wasn't flat? Look beneath each of the two stars at the table. What can you see? Who are these two points?
+\`\`\`
+
+\`\`\`ciel
+vue relief lente 8
+\`\`\`
+
+## 5. The selling side: their management
+The light did not come from the seller. It came from **their management**, behind the scenes: they set the margins and influence the whole circle.
+
+\`\`\`voix
+The light did not come from the seller. It came from their management, behind the scenes. They set the margins, and they influence the whole circle.
+\`\`\`
+
+\`\`\`ciel
+montre VD
+relation V VD
+focus VD V
+\`\`\`
+
+## 6. The buying side: who decides
+The same thing opposite: the buyer does the talking, but **the decision-maker** never comes to the table. They are the ones shining on the controller and the user.
+
+\`\`\`voix
+The same thing opposite. The buyer does the talking, but the person who decides never comes to the table. They are the ones shining on the controller and the user.
+\`\`\`
+
+\`\`\`ciel
+montre DG
+relation A DG
+focus DG A
+\`\`\`
+
+## 7. Key takeaways
+- **The one who speaks is not always the one who shines.** Seen from the table, the map is flat: you mistake the voice for the source.
+- Before negotiating, look for the source: **who decides?** Who sets the margins? Who can say no after the meeting?
+- In Nego Manga, this is the **“Who decides?”** token.
+
+\`\`\`voix
+The one who speaks is not always the one who shines. Seen from the table, the map is flat: you mistake the voice for the source. Before negotiating, look for the source. Who decides? Who sets the margins? Who can say no after the meeting?
+\`\`\`
+
+\`\`\`ciel
+rotation oui
+\`\`\`
+`;
+  S.TWIST_ES = `# Las fuentes ocultas
+> Vistas desde arriba, la parte vendedora y la parte compradora brillan. En relieve, se descubre de dónde viene realmente la luz.
+
+## 1. Cara a cara
+La parte vendedora y la parte compradora se miran de frente. Dos estrellas brillan en el mapa.
+
+*Pregunta para la sala: en esta negociación, ¿quién tiene el poder?*
+
+\`\`\`voix
+Del lado de la venta y del lado de la compra, dos personas se miran de frente. Dos estrellas brillan en el mapa. En esta negociación, ¿quién tiene el poder?
+\`\`\`
+
+\`\`\`ciel
+titre Las fuentes ocultas
+sous-titre Brillo de la estrella: irradiación · línea continua: relación · punteado: influencia
+axe en la mesa (arriba) o entre bastidores (abajo)
+etoile V "Parte vendedora" 32 52 eclat 2.5 hauteur 45 gauche
+etoile VD "Su dirección" 32 52 eclat 7 hauteur -70 gauche masque
+etoile A "Parte compradora" 68 52 eclat 2.5 hauteur 45
+etoile DG "Quien decide" 68 52 eclat 7 hauteur -70 masque
+relation V A
+focus V A
+\`\`\`
+
+## 2. El lado de la venta y su entorno
+Alrededor de quien vende, dos personas están bajo influencia: **jurista** y **comercial**.
+
+Parece que su luz viene de la estrella sentada a la mesa…
+
+\`\`\`voix
+Del lado de la venta, dos personas giran alrededor de quien vende: el jurista y la comercial. Parece que su luz viene de quien vende.
+\`\`\`
+
+\`\`\`ciel
+etoile VJ "Jurista" 18 35 eclat 2 hauteur 10 gauche
+etoile VC "Comercial" 20 72 eclat 2 hauteur 20 gauche
+influence VD -> VJ
+influence VD -> VC
+\`\`\`
+
+## 3. El lado de la compra y su entorno
+Enfrente, lo mismo: **control de gestión** y **usuario/a** parecen girar alrededor de quien compra.
+
+*Deje que la sala describa el mapa antes de seguir.*
+
+\`\`\`voix
+Enfrente, lo mismo: el controlador y la usuaria parecen girar alrededor de quien compra. Parece que toda la influencia sale de las dos personas sentadas a la mesa.
+\`\`\`
+
+\`\`\`ciel
+etoile CG "Control de gestión" 82 35 eclat 2 hauteur 10
+etoile UF "Usuario/a" 80 72 eclat 2 hauteur 20
+influence DG -> CG
+influence DG -> UF
+\`\`\`
+
+## 4. ¿Y si el mapa no fuera plano?
+El mapa se inclina lentamente. Mire **debajo** de cada una de las dos estrellas de la mesa.
+
+*¿Qué se ve? ¿Quiénes son esos dos puntos? Deje buscar.*
+
+\`\`\`voix
+¿Y si el mapa no fuera plano? Mire debajo de cada una de las dos estrellas de la mesa. ¿Qué se ve? ¿Quiénes son esos dos puntos?
+\`\`\`
+
+\`\`\`ciel
+vue relief lente 8
+\`\`\`
+
+## 5. El lado de la venta: su dirección
+La luz no venía de quien vende. Venía de **su dirección**, entre bastidores: es ella quien fija los márgenes e influye en todo su entorno.
+
+\`\`\`voix
+La luz no venía de quien vende. Venía de su dirección, entre bastidores. Es ella quien fija los márgenes, e influye en todo su entorno.
+\`\`\`
+
+\`\`\`ciel
+montre VD
+relation V VD
+focus VD V
+\`\`\`
+
+## 6. El lado de la compra: quien decide
+Lo mismo enfrente: la parte compradora lleva la palabra, pero **quien decide** no viene a la mesa. Es quien irradia sobre control de gestión y sobre el usuario o la usuaria.
+
+\`\`\`voix
+Lo mismo enfrente. Quien compra lleva la palabra, pero quien decide no viene a la mesa. Es quien irradia sobre el controlador y sobre la usuaria.
+\`\`\`
+
+\`\`\`ciel
+montre DG
+relation A DG
+focus DG A
+\`\`\`
+
+## 7. Lo que hay que recordar
+- **Quien habla no siempre es quien brilla.** Visto desde la mesa, el mapa es plano: se confunde la voz con la fuente.
+- Antes de negociar, busque la fuente: **¿quién decide?** ¿Quién fija los márgenes? ¿Quién puede decir que no después de la reunión?
+- En Nego Manga, es la ficha **«¿Quién decide?»**.
+
+\`\`\`voix
+Quien habla no siempre es quien brilla. Visto desde la mesa, el mapa es plano: se confunde la voz con la fuente. Antes de negociar, busque la fuente. ¿Quién decide? ¿Quién fija los márgenes? ¿Quién puede decir que no después de la reunión?
+\`\`\`
+
+\`\`\`ciel
 rotation oui
 \`\`\`
 `;
@@ -470,19 +688,106 @@ rotation oui
      ?scenario=<id>&lang=fr|en|es&etape=N). Une langue absente retombe sur le français. */
   S.LANGS = ['fr', 'en', 'es'];
   S.EXAMPLES = [
-    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, vendeur·euse et acheteur·euse rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST } },
+    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, vendeur·euse et acheteur·euse rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST, en: S.TWIST_EN, es: S.TWIST_ES } },
     { id: 'qui-decide', title: 'Qui décide vraiment ?', desc: "la vente d'un logiciel : 6 étapes, avec le relief à la fin", md: S.EXAMPLE, langs: { fr: S.EXAMPLE } }
   ];
-  S.DEFAULT = S.TWIST; // scénario ouvert par défaut
   S.example = (id, lang) => { const x = S.EXAMPLES.find(e => e.id === id); return x ? (x.langs[lang] || x.langs.fr) : null; };
+  S.DEFAULT = S.example('sources-cachees', window.I18N ? I18N.lang : 'fr'); // scénario ouvert par défaut, dans la langue de l'interface
   S.exampleId = md => { const x = S.EXAMPLES.find(e => Object.values(e.langs).includes(md)); return x ? x.id : null; };
 
   S.EMPTY_MD = `# Nouvelle carte\n\n## 1. Première étape\nCommentaire de l'étape.\n\n\`\`\`ciel\netoile A "Partie A" 30 50 eclat 4\netoile B "Partie B" 70 50 eclat 4\nrelation A B\n\`\`\`\n`;
 
   /* ---------- Écrire un scénario avec une IA ---------- */
   /** Demande à copier dans une IA (Claude, ChatGPT, Le Chat…). o : { cas, etapes, voix, deviner } */
+  /* La demande pour l'IA en anglais et en espagnol : mêmes règles, mots-clés des commandes en français. */
+  const AI = {
+    en: {
+      intro: 'You are going to write a scenario for Constellation Lab, a negotiation teaching tool: a star map where each stakeholder is a star. The scenario is played step by step in front of a class (cinema mode). Write all the texts in English.',
+      sit: 'The situation to depict', none: '(Choose a realistic business negotiation, and first ask me 2 or 3 questions if the situation is unclear.)',
+      want: 'What I want', steps: n => `About ${n} steps that build understanding: first what can be seen at the table, then what is discovered.`,
+      each: 'Each step: a title, a short commentary (2 to 4 sentences, in markdown), a question for the room in italics when useful, then the map commands.',
+      voix: F => `Add a ${F}voix block to each step: the text read aloud and typed as a subtitle. Write it for the ear: short sentences, no markdown.`,
+      novoix: F => `Do not add any ${F}voix block (even if the example has some): the commentary is enough.`,
+      guess: 'Make them guess: place at least one hidden star (masque option), revealed later with “montre ID”; you can stack two stars at the same point of the map, at different heights, then tilt the map into 3D (“vue relief lente 8”) to separate them.',
+      names: 'Short star names (2 or 3 words), gender-neutral when possible (Seller, Buyer, Decision-maker).',
+      fmt: 'The format (follow it exactly)', only: F => `Reply only with the scenario, in a code block fenced with FOUR backticks (\`\`\`\`markdown … \`\`\`\`), so that the ${F}ciel blocks inside stay intact.`,
+      kw: 'The block names (ciel, voix) and the command keywords stay in French, exactly as below; everything between quotes, the titles and the texts are in English.',
+      head: '`# Title` then `> a one-line description`.',
+      step: 'One step per heading `## 1. Step title`, followed by the commentary. It is shown in the panel, for the teacher (markdown allowed); lines entirely in italics (`*…*`) carry the questions for the room and the instructions (“Let them search.”).',
+      stepv: F => `Then a ${F}voix block: the text read aloud and typed as a subtitle on the map, for a student working alone. Without this block, the commentary would be read, without its italic lines.`,
+      cmds: F => `The map commands in a ${F}ciel block (one command per line). Steps add up: each step starts from the map of the previous one; \`focus\` only applies to its own step.`,
+      list: `Commands:
+- \`titre …\`, \`sous-titre …\`, \`axe …\` (what height means, e.g. “interest in closing the deal” or “at the table (top) or behind the scenes (bottom)”).
+- \`etoile ID "Name" x y eclat n hauteur h couleur c gauche masque\`: short ID without spaces (V, A, DG…); x and y in % of the map (x from 0 to 100, left to right; y from 0 to 100, top to bottom; stay between 12 and 88); eclat (brightness) from 1 to 7 = power; hauteur (height) from -100 to 100 (visible in 3D); couleur: or (gold), bleu (blue) or rouge (red); “gauche” puts the name to the left of the star (useful near the left edge); “masque” hides the name. Only ID, name, x and y are required.
+- \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\` (move), \`retire ID\` (remove).
+- Links: \`relation A B\` (solid line), \`influence A -> B\` (dotted arrow), \`tension A B\` (red dotted), option \`force 1 to 3\`; \`coupe A B\` removes a link.
+- \`comete ID "Name" x y angle a\`: a new entrant; \`texte ID "Text" x y\`: a constellation name.
+- \`masque ID\` / \`montre ID\` (or \`tout\`): hide or reveal a name; \`noms masques\` / \`noms visibles\`.
+- \`vue relief\`, \`vue relief lente 8\` (tilts in 8 seconds), \`vue carte\`, \`rotation oui\` / \`non\`.
+- \`focus A B\`: highlights these stars during the step.`,
+      ex: 'A complete example'
+    },
+    es: {
+      intro: 'Vas a escribir un escenario para Constellation Lab, una herramienta para enseñar negociación: un mapa estelar en el que cada parte interesada es una estrella. El escenario se reproduce paso a paso ante una clase (modo cine). Escribe todos los textos en español.',
+      sit: 'La situación que hay que representar', none: '(Elige una negociación comercial realista y hazme primero 2 o 3 preguntas si la situación no está clara.)',
+      want: 'Lo que quiero', steps: n => `Unos ${n} pasos que hagan avanzar la comprensión: primero lo que se ve en la mesa, luego lo que se descubre.`,
+      each: 'Cada paso: un título, un comentario breve (2 a 4 frases, en markdown), una pregunta para la sala en cursiva cuando sea útil, y luego los comandos del mapa.',
+      voix: F => `Añade a cada paso un bloque ${F}voix: el texto leído en voz alta y escrito como subtítulo. Escríbelo para el oído: frases cortas, sin markdown.`,
+      novoix: F => `No añadas ningún bloque ${F}voix (aunque el ejemplo los tenga): el comentario basta.`,
+      guess: 'Haz adivinar: coloca al menos una estrella oculta (opción masque), revelada más tarde con «montre ID»; puedes superponer dos estrellas en el mismo punto del mapa, a alturas distintas, y luego inclinar el mapa en relieve («vue relief lente 8») para separarlas.',
+      names: 'Nombres de estrellas cortos (2 o 3 palabras), sin artículo y neutros cuando sea posible (Parte vendedora, Parte compradora, Quien decide).',
+      fmt: 'El formato (respétalo exactamente)', only: F => `Responde solo con el escenario, en un bloque de código delimitado por CUATRO acentos graves (\`\`\`\`markdown … \`\`\`\`), para que los bloques ${F}ciel del interior queden intactos.`,
+      kw: 'Los nombres de los bloques (ciel, voix) y las palabras clave de los comandos se quedan en francés, exactamente como abajo; todo lo que va entre comillas, los títulos y los textos van en español.',
+      head: '`# Título` y luego `> una frase de descripción`.',
+      step: 'Un paso por título `## 1. Título del paso`, seguido del comentario. Se muestra en el panel, para el profesorado (markdown permitido); las líneas enteramente en cursiva (`*…*`) llevan las preguntas para la sala y las consignas («Deje buscar.»).',
+      stepv: F => `Luego un bloque ${F}voix: el texto leído en voz alta y escrito como subtítulo en el mapa, para quien sigue solo o sola. Sin este bloque, se leería el comentario, sin sus líneas en cursiva.`,
+      cmds: F => `Los comandos del mapa en un bloque ${F}ciel (un comando por línea). Los pasos se suman: cada paso parte del mapa del anterior; \`focus\` solo vale para su paso.`,
+      list: `Comandos:
+- \`titre …\` (título), \`sous-titre …\` (subtítulo), \`axe …\` (lo que significa la altura, p. ej. «interés en cerrar el acuerdo» o «en la mesa (arriba) o entre bastidores (abajo)»).
+- \`etoile ID "Nombre" x y eclat n hauteur h couleur c gauche masque\`: ID corto sin espacios (V, A, DG…); x e y en % del mapa (x de 0 a 100 de izquierda a derecha, y de 0 a 100 de arriba abajo; quédate entre 12 y 88); eclat (brillo) de 1 a 7 = poder; hauteur (altura) de -100 a 100 (visible en relieve); couleur: or (oro), bleu (azul) o rouge (rojo); «gauche» pone el nombre a la izquierda de la estrella (útil en el borde izquierdo); «masque» oculta el nombre. Solo ID, nombre, x e y son obligatorios.
+- \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\` (mover), \`retire ID\` (quitar).
+- Enlaces: \`relation A B\` (línea continua), \`influence A -> B\` (punteado con flecha), \`tension A B\` (punteado rojo), opción \`force 1 a 3\`; \`coupe A B\` quita un enlace.
+- \`comete ID "Nombre" x y angle a\`: un nuevo actor; \`texte ID "Texto" x y\`: un nombre de constelación.
+- \`masque ID\` / \`montre ID\` (o \`tout\`): ocultar o revelar un nombre; \`noms masques\` / \`noms visibles\`.
+- \`vue relief\`, \`vue relief lente 8\` (se inclina en 8 segundos), \`vue carte\`, \`rotation oui\` / \`non\`.
+- \`focus A B\`: ilumina estas estrellas durante el paso.`,
+      ex: 'Un ejemplo completo'
+    }
+  };
+  function aiPromptIn(o, L) {
+    const t = AI[L], F = '```', ex = S.example('sources-cachees', L);
+    return `${t.intro}
+
+## ${t.sit}
+${(o.cas || '').trim() || t.none}
+
+## ${t.want}
+- ${t.steps(o.etapes || 6)}
+- ${t.each}
+- ${o.voix ? t.voix(F) : t.novoix(F)}${o.deviner ? `
+- ${t.guess}` : ''}
+- ${t.names}
+
+## ${t.fmt}
+${t.only(F)}
+
+${t.kw}
+
+- ${t.head}
+- ${t.step}${o.voix ? `
+- ${t.stepv(F)}` : ''}
+- ${t.cmds(F)}
+
+${t.list}
+
+## ${t.ex}
+${F}\`markdown
+${ex.trim()}
+${F}\``;
+  }
   S.aiPrompt = function (o) {
     o = o || {};
+    if (AI[o.lang]) return aiPromptIn(o, o.lang);
     const F = '```';
     return `Tu vas écrire un scénario pour Constellation Lab, un outil de cours de négociation : une carte du ciel où chaque partie prenante est une étoile. Le scénario se joue étape par étape devant une classe (mode cinéma).
 

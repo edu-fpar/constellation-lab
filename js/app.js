@@ -2,10 +2,13 @@
 (function () {
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const T = (s, v) => Scen.T(s, v);
+  I18N.translatePage();
+  document.querySelectorAll('[data-act="lang"]').forEach(b => b.classList.toggle('on', b.dataset.l === I18N.lang));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const KEY = 'constellation-lab-v1', LIB = 'constellation-lab-bibliotheque';
   const myLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch (e) { return []; } };
-  const saveLib = l => { try { localStorage.setItem(LIB, JSON.stringify(l)); } catch (e) { toast('⚠ Bibliothèque pleine : exportez des scénarios en .md.'); } };
+  const saveLib = l => { try { localStorage.setItem(LIB, JSON.stringify(l)); } catch (e) { toast(T('⚠ Bibliothèque pleine : exportez des scénarios en .md.')); } };
 
   const sky = new Sky($('#sky'));
   const SITE = 'https://labs.fxparlant.net/constellation-lab/', QRKEY = 'constellation-lab-qr';
@@ -48,7 +51,7 @@
     $$('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
     document.body.className = document.body.className.replace(/\btool-\S+/g, '').trim() + ' tool-' + t;
     const hints = { star: 'Cliquez sur la carte pour placer une étoile', relation: 'Cliquez une étoile, puis une autre : relation', influence: "Cliquez l'étoile qui influence, puis celle qui est influencée", tension: 'Cliquez deux étoiles : tension', comet: 'Cliquez pour placer une comète (un nouvel entrant)', text: 'Cliquez pour poser un texte' };
-    hint(hints[t] || '');
+    hint(hints[t] ? T(hints[t]) : '');
   }
   let hintT; function hint(t, ms) { const h = $('#hint'); h.textContent = t; h.classList.toggle('show', !!t); clearTimeout(hintT); if (t && ms) hintT = setTimeout(() => h.classList.remove('show'), ms); }
   function toast(t) { const el = $('#toast'); el.innerHTML = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
@@ -58,7 +61,7 @@
     if (spin == null) spin = v === '3d' ? (App.mode === 'libre' ? App.state.spin : sky.spin) : false;
     if (App.mode === 'libre') { App.state.view = v; App.state.spin = spin; save(); }
     sky.setView(v, spin); syncViewButtons();
-    if (v === '3d' && App.mode === 'libre') hint('Glissez pour faire pivoter · glissez une étoile pour la monter ou la descendre', 4000);
+    if (v === '3d' && App.mode === 'libre') hint(T('Glissez pour faire pivoter · glissez une étoile pour la monter ou la descendre'), 4000);
   }
   function syncViewButtons() {
     $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === sky.view));
@@ -71,7 +74,7 @@
   const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => {
     if (e.button !== 0) return; const libre = App.mode === 'libre', p = local(e), hit = sky.pick(p.x, p.y, libre && App.tool === 'select');
-    if (hit && hit.stacked > 1 && libre && sky.view !== '3d') hint('Étoiles superposées : cliquez encore pour passer à l\'autre', 3000);
+    if (hit && hit.stacked > 1 && libre && sky.view !== '3d') hint(T('Étoiles superposées : cliquez encore pour passer à l\'autre'), 3000);
     cv.setPointerCapture(e.pointerId);
     if (sky.view === '3d') {
       if (libre && hit && hit.kind === 'star' && App.tool === 'select') { select(hit); drag = { kind: 'height', id: hit.id, y0: p.y, z0: App.state.stars[hit.id].z, moved: false }; App.undo.push(Scen.clone(App.state)); App.redo = []; return; }
@@ -86,12 +89,12 @@
           drag = { kind: 'move', sel: hit, dx: o.x - m.x, dy: o.y - m.y, moved: false };
         } else select(hit);
         break;
-      case 'star': { const id = newId('E', App.state.stars); edit(st => { st.stars[id] = { id, name: 'Nouvelle étoile', x: Scen.clamp(m.x, 0, 100), y: Scen.clamp(m.y, 0, 100), z: 0, eclat: 3, color: 'or', left: false }; }); select({ kind: 'star', id }); setTool('select'); focusName(); break; }
-      case 'comet': { const id = newId('C', App.state.comets); edit(st => { st.comets[id] = { id, name: 'le nouvel entrant', x: m.x, y: m.y, angle: -28 }; }); select({ kind: 'comet', id }); setTool('select'); focusName(); break; }
-      case 'text': { const id = newId('T', App.state.texts); edit(st => { st.texts[id] = { id, text: 'Constellation…', x: m.x, y: m.y }; }); select({ kind: 'text', id }); setTool('select'); focusName(); break; }
+      case 'star': { const id = newId('E', App.state.stars); edit(st => { st.stars[id] = { id, name: T('Nouvelle étoile'), x: Scen.clamp(m.x, 0, 100), y: Scen.clamp(m.y, 0, 100), z: 0, eclat: 3, color: 'or', left: false }; }); select({ kind: 'star', id }); setTool('select'); focusName(); break; }
+      case 'comet': { const id = newId('C', App.state.comets); edit(st => { st.comets[id] = { id, name: T('le nouvel entrant'), x: m.x, y: m.y, angle: -28 }; }); select({ kind: 'comet', id }); setTool('select'); focusName(); break; }
+      case 'text': { const id = newId('T', App.state.texts); edit(st => { st.texts[id] = { id, text: T('Constellation…'), x: m.x, y: m.y }; }); select({ kind: 'text', id }); setTool('select'); focusName(); break; }
       default: // relier
-        if (!hit || hit.kind !== 'star') { sky.pending = null; hint('Cliquez une étoile pour commencer le lien', 2500); break; }
-        if (!sky.pending) { sky.pending = { from: hit.id, type: App.tool, x: p.x, y: p.y }; hint('… puis cliquez la seconde étoile'); break; }
+        if (!hit || hit.kind !== 'star') { sky.pending = null; hint(T('Cliquez une étoile pour commencer le lien'), 2500); break; }
+        if (!sky.pending) { sky.pending = { from: hit.id, type: App.tool, x: p.x, y: p.y }; hint(T('… puis cliquez la seconde étoile')); break; }
         if (sky.pending.from !== hit.id) {
           const l = { a: sky.pending.from, b: hit.id, type: App.tool, force: 1 }, k = Scen.linkKey(l);
           edit(st => { st.links = st.links.filter(x => Scen.linkKey(x) !== k); st.links.push(l); });
@@ -110,7 +113,7 @@
     } else if (drag.kind === 'height') {
       const s = App.state.stars[drag.id]; if (!s) return; drag.moved = true;
       s.z = Math.round(Scen.clamp(drag.z0 - (p.y - drag.y0) * .55 / sky.projector(sky.W, sky.H).base, -100, 100));
-      sky.setState(App.state, { view: false }); hint(`Hauteur : ${s.z}`); syncForm();
+      sky.setState(App.state, { view: false }); hint(T('Hauteur : {n}', { n: s.z })); syncForm();
     } else if (drag.kind === 'move') {
       const m = sky.screenToMap(p.x, p.y), st = App.state, s = drag.sel;
       const o = s.kind === 'star' ? st.stars[s.id] : s.kind === 'comet' ? st.comets[s.id] : st.texts[s.id]; if (!o) return;
@@ -141,46 +144,46 @@
     const st = App.state, s = App.sel; let h = '';
     if (s && s.kind === 'star' && st.stars[s.id]) {
       const o = st.stars[s.id];
-      h += `<h2>Étoile · ${esc(o.id)}</h2>
-        <label class="f">Nom</label><input type="text" data-f="name" value="${esc(o.name)}">
-        ${rng('eclat', 'Éclat (pouvoir de décision)', o.eclat, 1, 7, .5)}
-        ${rng('z', `Hauteur (${esc(st.axis)})`, o.z, -100, 100, 1)}
-        <label class="f">Couleur</label><select data-f="color">${Object.keys(Scen.COLORS).map(c => `<option value="${c}"${o.color === c ? ' selected' : ''}>${Scen.COLOR_NAMES[c]}</option>`).join('')}</select>
-        <label class="chk"><input type="checkbox" data-f="left"${o.left ? ' checked' : ''}> Nom à gauche de l'étoile</label>
-        <label class="chk"><input type="checkbox" data-f="hidden"${o.hidden ? ' checked' : ''}> Nom masqué, à faire deviner <small class="mute">(révélé par « montre » ou la touche N)</small></label>
-        <div class="row"><button data-act="link-from">🔗 Relier à…</button><button class="danger" data-act="del">🗑 Supprimer</button></div>
-        <p class="mute">Liens : ${st.links.filter(l => l.a === o.id || l.b === o.id).map(l => esc((st.stars[l.a === o.id ? l.b : l.a] || {}).name) + ` <small>(${l.type})</small>`).join(', ') || 'aucun'}</p>`;
+      h += `<h2>${T("Étoile")} · ${esc(o.id)}</h2>
+        <label class="f">${T("Nom")}</label><input type="text" data-f="name" value="${esc(o.name)}">
+        ${rng('eclat', T('Éclat (pouvoir de décision)'), o.eclat, 1, 7, .5)}
+        ${rng('z', `${T('Hauteur')} (${esc(st.axis)})`, o.z, -100, 100, 1)}
+        <label class="f">${T("Couleur")}</label><select data-f="color">${Object.keys(Scen.COLORS).map(c => `<option value="${c}"${o.color === c ? ' selected' : ''}>${T(Scen.COLOR_NAMES[c])}</option>`).join('')}</select>
+        <label class="chk"><input type="checkbox" data-f="left"${o.left ? ' checked' : ''}> ${T("Nom à gauche de l'étoile")}</label>
+        <label class="chk"><input type="checkbox" data-f="hidden"${o.hidden ? ' checked' : ''}> ${T("Nom masqué, à faire deviner")} <small class="mute">${T("(révélé par « montre » ou la touche N)")}</small></label>
+        <div class="row"><button data-act="link-from">${T("🔗 Relier à…")}</button><button class="danger" data-act="del">${T("🗑 Supprimer")}</button></div>
+        <p class="mute">${T("Liens :")} ${st.links.filter(l => l.a === o.id || l.b === o.id).map(l => esc((st.stars[l.a === o.id ? l.b : l.a] || {}).name) + ` <small>(${T(l.type)})</small>`).join(', ') || T('aucun')}</p>`;
     } else if (s && s.kind === 'link') {
       const l = st.links.find(x => Scen.linkKey(x) === s.id);
-      if (l) h += `<h2>Lien</h2><h3>${esc(st.stars[l.a].name)} ${l.type === 'influence' ? '→' : '—'} ${esc(st.stars[l.b].name)}</h3>
-        <label class="f">Type</label><select data-f="type"><option value="relation"${l.type === 'relation' ? ' selected' : ''}>Relation (trait plein)</option><option value="influence"${l.type === 'influence' ? ' selected' : ''}>Influence (pointillé, avec un sens)</option><option value="tension"${l.type === 'tension' ? ' selected' : ''}>Tension (pointillé rouge)</option></select>
-        ${rng('force', 'Force', l.force || 1, 1, 3, 1)}
-        <div class="row">${l.type === 'influence' ? '<button data-act="flip">⇄ Inverser le sens</button>' : ''}<button class="danger" data-act="del">🗑 Supprimer</button></div>`;
+      if (l) h += `<h2>${T("Lien")}</h2><h3>${esc(st.stars[l.a].name)} ${l.type === 'influence' ? '→' : '—'} ${esc(st.stars[l.b].name)}</h3>
+        <label class="f">${T("Type")}</label><select data-f="type"><option value="relation"${l.type === 'relation' ? ' selected' : ''}>${T("Relation (trait plein)")}</option><option value="influence"${l.type === 'influence' ? ' selected' : ''}>${T("Influence (pointillé, avec un sens)")}</option><option value="tension"${l.type === 'tension' ? ' selected' : ''}>${T("Tension (pointillé rouge)")}</option></select>
+        ${rng('force', T('Force'), l.force || 1, 1, 3, 1)}
+        <div class="row">${l.type === 'influence' ? `<button data-act="flip">${T('⇄ Inverser le sens')}</button>` : ''}<button class="danger" data-act="del">${T("🗑 Supprimer")}</button></div>`;
     } else if (s && s.kind === 'comet' && st.comets[s.id]) {
       const c = st.comets[s.id];
-      h += `<h2>Comète · nouvel entrant</h2><label class="f">Nom</label><input type="text" data-f="name" value="${esc(c.name)}">
-        ${rng('angle', 'Direction de la queue', c.angle, -180, 180, 1, c.angle + '°')}
-        <div class="row"><button class="danger" data-act="del">🗑 Supprimer</button></div>`;
+      h += `<h2>${T("Comète · nouvel entrant")}</h2><label class="f">${T("Nom")}</label><input type="text" data-f="name" value="${esc(c.name)}">
+        ${rng('angle', T('Direction de la queue'), c.angle, -180, 180, 1, c.angle + '°')}
+        <div class="row"><button class="danger" data-act="del">${T("🗑 Supprimer")}</button></div>`;
     } else if (s && s.kind === 'text' && st.texts[s.id]) {
-      h += `<h2>Texte</h2><label class="f">Texte</label><input type="text" data-f="text" value="${esc(st.texts[s.id].text)}">
-        <div class="row"><button class="danger" data-act="del">🗑 Supprimer</button></div>`;
+      h += `<h2>${T("Texte")}</h2><label class="f">${T("Texte")}</label><input type="text" data-f="text" value="${esc(st.texts[s.id].text)}">
+        <div class="row"><button class="danger" data-act="del">${T("🗑 Supprimer")}</button></div>`;
     } else {
-      h += `<h2>La carte</h2>
-        <label class="f">Titre</label><input type="text" data-f="title" value="${esc(st.title)}">
-        <label class="f">Légende</label><input type="text" data-f="subtitle" value="${esc(st.subtitle)}">
-        <label class="f">La hauteur signifie… <small>(visible en relief)</small></label><input type="text" data-f="axis" value="${esc(st.axis)}">
-        <label class="chk"><input type="checkbox" data-f="names"${st.names !== false ? ' checked' : ''}> Afficher les noms des étoiles</label>
-        <div class="sec"><h2>Étoiles</h2><ul class="list">${Object.values(st.stars).map(o => `<li data-sel="star:${esc(o.id)}"><span class="dot" style="background:${Scen.COLORS[o.color]};box-shadow:0 0 ${2 + o.eclat * 1.5}px ${Scen.COLORS[o.color]}"></span>${esc(o.name)}${o.hidden ? ' <small class="mute">· masqué</small>' : ''}<span class="mute" style="margin-left:auto">éclat ${o.eclat} · h ${o.z}</span></li>`).join('') || '<li class="mute">Aucune : outil ✦, ou double-clic sur la carte.</li>'}</ul></div>`;
+      h += `<h2>${T("La carte")}</h2>
+        <label class="f">${T("Titre")}</label><input type="text" data-f="title" value="${esc(st.title)}">
+        <label class="f">${T("Légende")}</label><input type="text" data-f="subtitle" value="${esc(st.subtitle)}">
+        <label class="f">${T("La hauteur signifie…")} <small>${T("(visible en relief)")}</small></label><input type="text" data-f="axis" value="${esc(st.axis)}">
+        <label class="chk"><input type="checkbox" data-f="names"${st.names !== false ? ' checked' : ''}> ${T("Afficher les noms des étoiles")}</label>
+        <div class="sec"><h2>${T("Étoiles")}</h2><ul class="list">${Object.values(st.stars).map(o => `<li data-sel="star:${esc(o.id)}"><span class="dot" style="background:${Scen.COLORS[o.color]};box-shadow:0 0 ${2 + o.eclat * 1.5}px ${Scen.COLORS[o.color]}"></span>${esc(o.name)}${o.hidden ? ` <small class="mute">· ${T('masqué')}</small>` : ''}<span class="mute" style="margin-left:auto">${T('éclat')} ${o.eclat} · h ${o.z}</span></li>`).join('') || `<li class="mute">${T('Aucune : outil ✦, ou double-clic sur la carte.')}</li>`}</ul></div>`;
     }
-    h += `<div class="sec"><h2>🎬 Rejouer</h2>
-      <p class="mute">Composez la carte, puis photographiez chaque moment : le mode cinéma rejouera ces étapes, avec un commentaire pour chacune.</p>
-      <div class="row"><button class="primary" data-act="snap">📸 Ajouter l'état actuel comme étape</button></div>
-      ${App.rec.length ? `<ul class="list" style="margin-top:8px">${App.rec.map((r, i) => `<li data-rec="${i}"><span class="n">${i + 1}</span>${esc(r.title)}<button class="x" data-act="rec-del" data-i="${i}" title="Retirer cette étape">✕</button></li>`).join('')}</ul>
-      <div class="row"><button data-act="play-rec">🎬 Rejouer ces ${App.rec.length} étapes</button></div>` : ''}
-      <div class="row"><button data-act="play-build" title="Une étape par étoile, dans l'ordre où elles ont été placées">🎬 Rejouer la construction</button></div>
+    h += `<div class="sec"><h2>${T("🎬 Rejouer")}</h2>
+      <p class="mute">${T("Composez la carte, puis photographiez chaque moment : le mode cinéma rejouera ces étapes, avec un commentaire pour chacune.")}</p>
+      <div class="row"><button class="primary" data-act="snap">${T("📸 Ajouter l'état actuel comme étape")}</button></div>
+      ${App.rec.length ? `<ul class="list" style="margin-top:8px">${App.rec.map((r, i) => `<li data-rec="${i}"><span class="n">${i + 1}</span>${esc(r.title)}<button class="x" data-act="rec-del" data-i="${i}" title="${T("Retirer cette étape")}">✕</button></li>`).join('')}</ul>
+      <div class="row"><button data-act="play-rec">${T('🎬 Rejouer ces {n} étapes', { n: App.rec.length })}</button></div>` : ''}
+      <div class="row"><button data-act="play-build" title="${T("Une étape par étoile, dans l'ordre où elles ont été placées")}">${T("🎬 Rejouer la construction")}</button></div>
     </div>
-    <div class="sec"><div class="row"><button data-act="example">✨ Carte d'exemple</button><button data-act="blank">✦ Nouvelle carte vide</button></div>
-      <div class="row"><button data-act="ai">🤖 Écrire un scénario avec une IA</button></div></div>`;
+    <div class="sec"><div class="row"><button data-act="example">${T("✨ Carte d'exemple")}</button><button data-act="blank">${T("✦ Nouvelle carte vide")}</button></div>
+      <div class="row"><button data-act="ai">${T("🤖 Écrire un scénario avec une IA")}</button></div></div>`;
     side.innerHTML = h;
   }
   function syncForm() { const s = App.sel; if (!s || s.kind !== 'star') return; const o = App.state.stars[s.id], i = $('#side [data-f="z"]'); if (i && o) { i.value = o.z; i.previousElementSibling.querySelector('output').textContent = o.z; } }
@@ -223,24 +226,24 @@
   }
   function renderCinema() {
     const sc = App.sc; if (!sc) return; const s = sc.steps[App.step] || {};
-    side.innerHTML = `<h2>${esc(sc.title || 'Scénario')}</h2>${sc.desc ? `<p class="scen-desc">${esc(sc.desc)}</p>` : ''}
+    side.innerHTML = `<h2>${esc(sc.title || T('Scénario'))}</h2>${sc.desc ? `<p class="scen-desc">${esc(sc.desc)}</p>` : ''}
       <h3>${esc(s.title || '')}</h3><div class="commentary">${mdHtml(s.text || '')}</div>
-      ${sc.errors.length ? `<p class="mute" style="color:var(--coral)">⚠ ${sc.errors.length} ligne(s) non comprise(s) : ${esc(sc.errors.slice(0, 3).join(' · '))}</p>` : ''}
-      <div class="sec"><h2>Étapes</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || 'Étape ' + (i + 1))}</li>`).join('')}</ul></div>
-      <div class="sec"><div class="row"><button data-act="edit-md">📝 Modifier le scénario</button><button data-act="to-libre" title="Reprendre la carte de cette étape en mode libre">✏️ Reprendre en libre</button></div>
-      <div class="row"><button data-act="lib">📚 Bibliothèque</button><button data-act="lib-keep">💾 Garder dans ma bibliothèque</button></div>
-      <div class="row"><button data-act="copy-link" title="Lien vers cette étape, sur ${esc(SITE)}">🔗 Copier le lien de cette étape</button><button data-act="share">↗ Partager…</button></div></div>
-      <div class="sec"><h2>Créer le vôtre</h2>
-      <div class="row"><button data-act="go-libre" title="Placer et relier vous-même les étoiles">✏️ Dessiner ma carte</button><button class="primary" data-act="ai">🤖 Écrire un scénario avec une IA</button></div>
-      <div class="row"><button data-act="ai-paste">📋 Coller un scénario</button><button data-act="open">📂 Ouvrir un fichier .md</button></div></div>`;
+      ${sc.errors.length ? `<p class="mute" style="color:var(--coral)">⚠ ${T('{n} ligne(s) non comprise(s)', { n: sc.errors.length })} : ${esc(sc.errors.slice(0, 3).join(' · '))}</p>` : ''}
+      <div class="sec"><h2>${T("Étapes")}</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || T('Étape {n}', { n: i + 1 }))}</li>`).join('')}</ul></div>
+      <div class="sec"><div class="row"><button data-act="edit-md">${T("📝 Modifier le scénario")}</button><button data-act="to-libre" title="${T("Reprendre la carte de cette étape en mode libre")}">${T("✏️ Reprendre en libre")}</button></div>
+      <div class="row"><button data-act="lib">${T("📚 Bibliothèque")}</button><button data-act="lib-keep">${T("💾 Garder dans ma bibliothèque")}</button></div>
+      <div class="row"><button data-act="copy-link" title="${T('Lien vers cette étape, sur {url}', { url: esc(SITE) })}">${T("🔗 Copier le lien de cette étape")}</button><button data-act="share">${T("↗ Partager…")}</button></div></div>
+      <div class="sec"><h2>${T("Créer le vôtre")}</h2>
+      <div class="row"><button data-act="go-libre" title="${T("Placer et relier vous-même les étoiles")}">${T("✏️ Dessiner ma carte")}</button><button class="primary" data-act="ai">${T("🤖 Écrire un scénario avec une IA")}</button></div>
+      <div class="row"><button data-act="ai-paste">${T("📋 Coller un scénario")}</button><button data-act="open">${T("📂 Ouvrir un fichier .md")}</button></div></div>`;
     $('#stepno').textContent = `${App.step + 1} / ${sc.steps.length}`;
   }
   function loadScenario(md, step) {
-    const sc = Scen.parse(md); if (!sc.steps.length) { toast('Ce texte ne contient aucune étape (titres « ## »).'); return false; }
+    const sc = Scen.parse(md); if (!sc.steps.length) { toast(T('Ce texte ne contient aucune étape (titres « ## »).')); return false; }
     App.md = md; App.sc = sc; App.step = Math.min(step || 0, sc.steps.length - 1);
     App.scId = Scen.exampleId(md); App.packed = null;
     if (!App.scId) pack(md).then(p => { if (App.md === md) { App.packed = p; syncUrl(); } }).catch(() => {});
-    if (sc.errors.length) toast(`⚠ ${sc.errors.length} ligne(s) non comprise(s), voir le panneau.`);
+    if (sc.errors.length) toast(T('⚠ {n} ligne(s) non comprise(s), voir le panneau.', { n: sc.errors.length }));
     return true;
   }
   function goStep(i, instant) {
@@ -253,25 +256,26 @@
   /* ---------- Voix et sous-titres ---------- */
   let narrator = null;
   function narrate() {
-    if (!narrator) { narrator = new Narrator($('#subs')); narrator.onError = () => toast('🔇 Le navigateur a refusé la voix : les sous-titres continuent seuls.'); }
+    if (!narrator) { narrator = new Narrator($('#subs')); narrator.onError = () => toast(T('🔇 Le navigateur a refusé la voix : les sous-titres continuent seuls.')); }
     const s = App.mode === 'cinema' && App.sc && App.sc.steps[App.step];
     if (!s || (!VS.voice && !VS.subs)) { narrator.stop(); narrator.hide(); App.narr = null; return; }
     App.narr = narrator.start(Scen.spoken(s), { voice: VS.voice, subs: VS.subs, uri: VS.uri, rate: VS.rate, lang: App.lang });
   }
   function stopNarration() { if (narrator) { narrator.stop(); narrator.hide(); } App.narr = null; }
   function syncVoiceBtn() { const b = $('#voicebtn'); if (b) { b.textContent = VS.voice ? '🔊' : VS.subs ? '💬' : '🔇'; b.classList.toggle('on', VS.voice || VS.subs); } }
+  const num = x => App.lang === 'en' ? x.toFixed(2) : x.toFixed(2).replace('.', ',');
   function openVoice() {
     const vs = Voice.list(App.lang), cur = Voice.pick(VS.uri, App.lang);
-    modal(`<h2>🔊 Voix et sous-titres</h2>
-      <p class="mute">Pour les élèves qui suivent seul·es un scénario. En classe, c'est vous qui commentez : laissez plutôt coupé.</p>
-      <label class="chk"><input type="checkbox" id="vs-voice"${VS.voice ? ' checked' : ''}${Voice.ok ? '' : ' disabled'}> Lire le commentaire à voix haute${Voice.ok ? '' : ' <small class="mute">(ce navigateur n\'a pas de voix)</small>'}</label>
-      <label class="chk"><input type="checkbox" id="vs-subs"${VS.subs ? ' checked' : ''}> Sous-titres tapés en direct, sur la carte</label>
-      <label class="f">Voix</label>
-      ${vs.length ? `<select id="vs-uri">${vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${v.localService ? '' : ' · en ligne'}</option>`).join('')}</select>` : '<p class="mute">Aucune voix en français sur cet appareil (ou pas encore chargée) : la voix par défaut sera utilisée.</p>'}
-      <label class="f">Vitesse : <span id="vs-rv">${VS.rate.toFixed(2).replace('.', ',')}</span></label><input type="range" id="vs-rate" min="0.7" max="1.4" step="0.05" value="${VS.rate}">
-      <div class="row"><button data-act="vs-try"${Voice.ok ? '' : ' disabled'}>▶ Essayer</button><button class="primary" data-act="vs-step">🔁 Relire l'étape</button></div>
-      <p class="mute" style="margin-top:12px">Les voix viennent du navigateur et du système : sur Edge, les voix « Natural » sont les plus naturelles (elles demandent une connexion). Pour un lien qui démarre avec la voix, cochez l'option dans ↗ Partager.</p>`);
-    const upd = () => { VS.voice = $('#vs-voice').checked; VS.subs = $('#vs-subs').checked; const u = $('#vs-uri'); if (u) VS.uri = u.value; VS.rate = +$('#vs-rate').value; $('#vs-rv').textContent = VS.rate.toFixed(2).replace('.', ','); saveVS(); syncVoiceBtn(); };
+    modal(`<h2>${T("🔊 Voix et sous-titres")}</h2>
+      <p class="mute">${T("Pour les élèves qui suivent seul·es un scénario. En classe, c'est vous qui commentez : laissez plutôt coupé.")}</p>
+      <label class="chk"><input type="checkbox" id="vs-voice"${VS.voice ? ' checked' : ''}${Voice.ok ? '' : ' disabled'}> ${T("Lire le commentaire à voix haute")}${Voice.ok ? '' : ` <small class="mute">(${T("ce navigateur n'a pas de voix")})</small>`}</label>
+      <label class="chk"><input type="checkbox" id="vs-subs"${VS.subs ? ' checked' : ''}> ${T("Sous-titres tapés en direct, sur la carte")}</label>
+      <label class="f">${T("Voix")}</label>
+      ${vs.length ? `<select id="vs-uri">${vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${v.localService ? '' : ' · ' + T('en ligne')}</option>`).join('')}</select>` : `<p class="mute">${T('Aucune voix dans cette langue sur cet appareil (ou pas encore chargée) : la voix par défaut sera utilisée.')}</p>`}
+      <label class="f">${T('Vitesse :')} <span id="vs-rv">${num(VS.rate)}</span></label><input type="range" id="vs-rate" min="0.7" max="1.4" step="0.05" value="${VS.rate}">
+      <div class="row"><button data-act="vs-try"${Voice.ok ? '' : ' disabled'}>${T("▶ Essayer")}</button><button class="primary" data-act="vs-step">${T("🔁 Relire l'étape")}</button></div>
+      <p class="mute" style="margin-top:12px">${T("Les voix viennent du navigateur et du système : sur Edge, les voix « Natural » sont les plus naturelles (elles demandent une connexion). Pour un lien qui démarre avec la voix, cochez l'option dans ↗ Partager.")}</p>`);
+    const upd = () => { VS.voice = $('#vs-voice').checked; VS.subs = $('#vs-subs').checked; const u = $('#vs-uri'); if (u) VS.uri = u.value; VS.rate = +$('#vs-rate').value; $('#vs-rv').textContent = num(VS.rate); saveVS(); syncVoiceBtn(); };
     ['#vs-voice', '#vs-subs', '#vs-uri', '#vs-rate'].forEach(s => { const e = $(s); if (e) e.addEventListener('input', upd); });
   }
   Voice.onChange(() => { if ($('#vs-uri') === null && $('#vs-voice') && Voice.list(App.lang).length) openVoice(); });
@@ -286,7 +290,7 @@
     if (m === 'cinema') {
       if (!App.sc) loadScenario(App.md, App.step);
       sky.disp = { stars: {}, links: {}, comets: {}, texts: {} };
-      goStep(App.step, false); hint('→ ou Espace : étape suivante · ← : précédente', 3500);
+      goStep(App.step, false); hint(T('→ ou Espace : étape suivante · ← : précédente'), 3500);
     } else {
       sky.sel = App.sel; sky.setState(App.state, { instant: true }); syncViewButtons(); renderSide();
     }
@@ -294,7 +298,7 @@
   }
   function play(keep) {
     if (App.playing) { stopPlay(); stopNarration(); return; }
-    App.playing = true; $('#playbtn').innerHTML = '⏸<span class="lbl"> Pause</span>'; const tok = App.playTok = (App.playTok || 0) + 1;
+    App.playing = true; $('#playbtn').innerHTML = `⏸<span class="lbl"> ${T('Pause')}</span>`; const tok = App.playTok = (App.playTok || 0) + 1;
     if (App.step >= App.sc.steps.length - 1) goStep(0); else if (!keep) narrate();
     const sleep = ms => new Promise(res => { App.timer = setTimeout(res, ms); });
     const dur = () => 4500 + Math.min(9000, (App.sc.steps[App.step].text || '').length * 35);
@@ -308,7 +312,7 @@
     };
     loop();
   }
-  function stopPlay() { App.playing = false; App.playTok = (App.playTok || 0) + 1; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.innerHTML = '⏵<span class="lbl"> Lecture</span>'; }
+  function stopPlay() { App.playing = false; App.playTok = (App.playTok || 0) + 1; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.innerHTML = `⏵<span class="lbl"> ${T('Lecture')}</span>`; }
   function startReplay(md) { if (!loadScenario(md, 0)) return; App.step = 0; setMode('cinema'); }
 
   /* ---------- Liens et QR code ----------
@@ -345,8 +349,8 @@
   }
   function qrTarget() {
     const sq = localStorage.getItem(QRKEY + '-quoi') !== 'appli' && scQuery(null, App.shareVoice);
-    if (sq && (SITE + sq).length <= 1800) return { url: SITE + sq, what: 'ce scénario' };
-    return { url: SITE + appQuery(), what: "l'appli", note: sq ? 'scénario trop long pour un QR code' : '' };
+    if (sq && (SITE + sq).length <= 1800) return { url: SITE + sq, cap: T('Scanner pour ouvrir ce scénario') };
+    return { url: SITE + appQuery(), cap: T("Scanner pour ouvrir l'appli"), note: sq ? T('scénario trop long pour un QR code') : '' };
   }
   function renderQr() {
     const box = $('#qr'), on = localStorage.getItem(QRKEY) === '1';
@@ -354,35 +358,36 @@
     box.hidden = !on; if (!on || !window.qrcode) return;
     const t = qrTarget(); if (box.dataset.url === t.url) return; box.dataset.url = t.url;
     const svg = qrSvg(t.url);
-    box.innerHTML = `${svg}<div class="cap">Scanner pour ouvrir ${t.what}</div><div class="url">${esc(SITE.replace(/^https:\/\//, '').replace(/\/$/, ''))}</div>${t.note ? `<div class="url">${t.note}</div>` : ''}`;
+    box.innerHTML = `${svg}<div class="cap">${t.cap}</div><div class="url">${esc(SITE.replace(/^https:\/\//, '').replace(/\/$/, ''))}</div>${t.note ? `<div class="url">${t.note}</div>` : ''}`;
   }
   function toggleQr() { localStorage.setItem(QRKEY, localStorage.getItem(QRKEY) === '1' ? '0' : '1'); $('#qr').dataset.url = ''; renderQr(); }
-  function copyText(url, what) {
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('🔗 Lien ' + what + ' copié'), () => prompt('Lien ' + what + ' :', url));
+  const COPIED = { appli: "🔗 Lien de l'appli copié", scenario: '🔗 Lien du scénario copié', etape: '🔗 Lien de cette étape copié' };
+  function copyText(url, kind) {
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast(T(COPIED[kind])), () => prompt(T('Lien :'), url));
   }
-  function copyLink() { copyText(SITE + linkQuery(App.step), 'de cette étape'); }
+  function copyLink() { copyText(SITE + linkQuery(App.step), 'etape'); }
 
   /* Menu Partager : les liens (appli, scénario, étape) et les QR codes (appli, scénario). */
   function shareLinks() {
-    const title = App.sc ? App.sc.title : 'Constellation Lab', L = [{ k: 'appli', label: "🌌 L'appli", sub: 'Constellation Lab, en mode libre', url: SITE + appQuery() }];
+    const title = App.sc ? App.sc.title : 'Constellation Lab', L = [{ k: 'appli', label: T("🌌 L'appli"), sub: T('Constellation Lab, en mode libre'), url: SITE + appQuery() }];
     const sq = scQuery(null, App.shareVoice);
     if (sq) {
-      L.push({ k: 'scenario', label: '🎬 Ce scénario', sub: `« ${title} », depuis le début`, url: SITE + sq });
-      L.push({ k: 'etape', label: `📍 Cette étape (${App.step + 1})`, sub: (App.sc.steps[App.step] || {}).title || '', url: SITE + scQuery(App.step, App.shareVoice) });
+      L.push({ k: 'scenario', label: T('🎬 Ce scénario'), sub: T('« {t} », depuis le début', { t: title }), url: SITE + sq });
+      L.push({ k: 'etape', label: T('📍 Cette étape ({n})', { n: App.step + 1 }), sub: (App.sc.steps[App.step] || {}).title || '', url: SITE + scQuery(App.step, App.shareVoice) });
     }
     return L;
   }
   function openShare(tab) {
     const L = shareLinks(), qrs = L.filter(x => x.k !== 'etape'), cur = qrs.find(x => x.k === tab) || qrs[qrs.length - 1];
     const tooLong = cur.url.length > 1800, onMap = localStorage.getItem(QRKEY) === '1' && qrTarget().url === cur.url;
-    modal(`<h2>↗ Partager</h2>
+    modal(`<h2>${T("↗ Partager")}</h2>
       <ul class="share">${L.map((x, i) => `<li><div class="t"><b>${x.label}</b><span class="mute">${esc(x.sub)}</span><code>${esc(x.url.length > 160 ? x.url.slice(0, 160) + '…' : x.url)}</code></div>
-        <div class="b"><button data-act="sh-copy" data-i="${i}">📋 Copier</button>${navigator.share ? `<button data-act="sh-native" data-i="${i}">↗ Envoyer…</button>` : ''}</div></li>`).join('')}</ul>
-      ${App.mode !== 'cinema' ? '<p class="mute">Pour partager un scénario ou une étape, passez en mode 🎬 Cinéma.</p>' : `<label class="chk"><input type="checkbox" data-act="sh-voice"${App.shareVoice ? ' checked' : ''}> 🔊 Liens et QR code avec la voix et les sous-titres <small class="mute">(l'élève touche « ▶ Lancer » et le scénario se lit seul)</small></label>`}
-      <h3>QR code</h3>
+        <div class="b"><button data-act="sh-copy" data-i="${i}">${T("📋 Copier")}</button>${navigator.share ? `<button data-act="sh-native" data-i="${i}">${T("↗ Envoyer…")}</button>` : ''}</div></li>`).join('')}</ul>
+      ${App.mode !== 'cinema' ? `<p class="mute">${T('Pour partager un scénario ou une étape, passez en mode 🎬 Cinéma.')}</p>` : `<label class="chk"><input type="checkbox" data-act="sh-voice"${App.shareVoice ? ' checked' : ''}> ${T("🔊 Liens et QR code avec la voix et les sous-titres")} <small class="mute">${T("(l'élève touche « ▶ Lancer » et le scénario se lit seul)")}</small></label>`}
+      <h3>${T("QR code")}</h3>
       ${qrs.length > 1 ? `<nav class="seg">${qrs.map(x => `<button data-act="sh-qr" data-k="${x.k}" class="${x === cur ? 'on' : ''}">${x.label}</button>`).join('')}</nav>` : ''}
-      <div class="share-qr">${tooLong ? '<p class="mute">Ce scénario est trop long pour un QR code : partagez son lien, ou gardez-le dans la bibliothèque et exportez-le.</p>' : qrSvg(cur.url)}</div>
-      ${tooLong ? '' : `<div class="row" style="justify-content:center"><button data-act="sh-pin" data-k="${cur.k}" class="${onMap ? 'on' : ''}">${onMap ? '✓ Affiché dans le coin de la carte (cliquer pour l\'enlever)' : '📌 Afficher dans le coin de la carte'}</button></div>`}`);
+      <div class="share-qr">${tooLong ? `<p class="mute">${T('Ce scénario est trop long pour un QR code : partagez son lien, ou gardez-le dans la bibliothèque et exportez-le.')}</p>` : qrSvg(cur.url)}</div>
+      ${tooLong ? '' : `<div class="row" style="justify-content:center"><button data-act="sh-pin" data-k="${cur.k}" class="${onMap ? 'on' : ''}">${onMap ? T("✓ Affiché dans le coin de la carte (cliquer pour l'enlever)") : T('📌 Afficher dans le coin de la carte')}</button></div>`}`);
     App.shareL = L;
   }
 
@@ -397,55 +402,59 @@
     return Scen.write(App.state.title, '', steps);
   }
   function openExport() {
-    modal(`<h2>💾 Exporter</h2><div class="cards">
-      <button data-act="x-png"><b>🖼️ Image PNG</b><span>la vue actuelle en 1920 × 1200 (carte ou relief)</span></button>
-      <button data-act="x-md-build"><b>📝 Scénario de construction</b><span>la carte du mode libre, rejouée étoile par étoile (.md)</span></button>
-      ${App.rec.length ? `<button data-act="x-md-rec"><b>📝 Mes ${App.rec.length} étapes</b><span>les étapes photographiées, en scénario (.md)</span></button>` : ''}
-      <button data-act="x-md-cinema"><b>🎬 Scénario du cinéma</b><span>« ${esc(App.sc ? App.sc.title : Scen.parse(App.md).title)} » (.md)</span></button>
-    </div><p class="mute" style="margin-top:14px">Un scénario se rouvre avec 📂 Ouvrir ou en le déposant sur la page. C'est un fichier texte : il se lit et se modifie à la main, ou avec une IA (voir ❓).</p>`);
+    modal(`<h2>${T("💾 Exporter")}</h2><div class="cards">
+      <button data-act="x-png"><b>${T("🖼️ Image PNG")}</b><span>${T("la vue actuelle en 1920 × 1200 (carte ou relief)")}</span></button>
+      <button data-act="x-md-build"><b>${T("📝 Scénario de construction")}</b><span>${T("la carte du mode libre, rejouée étoile par étoile (.md)")}</span></button>
+      ${App.rec.length ? `<button data-act="x-md-rec"><b>${T('📝 Mes {n} étapes', { n: App.rec.length })}</b><span>${T("les étapes photographiées, en scénario (.md)")}</span></button>` : ''}
+      <button data-act="x-md-cinema"><b>${T("🎬 Scénario du cinéma")}</b><span>« ${esc(App.sc ? App.sc.title : Scen.parse(App.md).title)} » (.md)</span></button>
+    </div><p class="mute" style="margin-top:14px">${T("Un scénario se rouvre avec 📂 Ouvrir ou en le déposant sur la page. C'est un fichier texte : il se lit et se modifie à la main, ou avec une IA (voir ❓).")}</p>`);
   }
   function openEditor() {
-    modal(`<h2>📝 Scénario</h2><p class="mute">Une étape par titre <code>## …</code>, un commentaire en markdown, des commandes dans un bloc <code>\`\`\`ciel</code>. Voir ❓ pour la liste des commandes.</p>
+    modal(`<h2>📝 ${T('Scénario')}</h2><p class="mute">${T('Une étape par titre <code>## …</code>, un commentaire en markdown, des commandes dans un bloc <code>ciel</code>. Voir ❓ pour la liste des commandes.')}</p>
       <textarea id="mdedit" spellcheck="false">${esc(App.md)}</textarea>
-      <div class="row"><button class="primary" data-act="md-apply">▶ Appliquer et rejouer</button><button data-act="md-copy">📋 Copier</button></div>`);
+      <div class="row"><button class="primary" data-act="md-apply">${T("▶ Appliquer et rejouer")}</button><button data-act="md-copy">${T("📋 Copier")}</button></div>`);
   }
   function openLibrary() {
-    const mine = myLib();
-    modal(`<h2>📚 Bibliothèque</h2><h3>Scénarios fournis</h3><div class="cards">${Scen.EXAMPLES.map(x => `<button data-act="lib-open" data-id="${x.id}"><b>${esc(x.title)}</b><span>${esc(x.desc)}</span></button>`).join('')}</div>
-      <h3>Mes scénarios</h3>${mine.length ? `<ul class="list">${mine.map((m, i) => `<li data-act="lib-mine" data-i="${i}"><span class="n">${i + 1}</span>${esc(m.title)}<span class="mute" style="margin-left:auto">${esc(m.date)}</span><button class="x" data-act="lib-del" data-i="${i}" title="Retirer de ma bibliothèque">✕</button></li>`).join('')}</ul>` : '<p class="mute">Aucun pour l\'instant. En mode cinéma, « 💾 Garder dans ma bibliothèque » y range le scénario affiché (gardé dans ce navigateur).</p>'}
-      <div class="row"><button data-act="lib-keep">💾 Garder le scénario actuel</button><button data-act="open">📂 Ouvrir un fichier</button><button data-act="lib-blank">✦ Scénario vide</button></div>`);
+    const mine = myLib(), lg = openLibrary.lg || App.lang;
+    const tabs = Scen.LANGS.map(l => `<button data-act="lib-lang" data-l="${l}" class="${l === lg ? 'on' : ''}">${LANG_NAMES[l]} <small>${Scen.EXAMPLES.filter(x => x.langs[l]).length}</small></button>`).join('');
+    const list = Scen.EXAMPLES.filter(x => x.langs[lg]).map(x => { const p = Scen.parse(x.langs[lg]); return `<button data-act="lib-open" data-id="${x.id}" data-l="${lg}" lang="${lg}"><b>${esc(p.title || x.title)}</b><span>${esc(p.desc || x.desc)}</span></button>`; }).join('');
+    modal(`<h2>${T('📚 Bibliothèque')}</h2><h3>${T('Scénarios fournis')}</h3><nav class="seg" role="tablist">${tabs}</nav><div class="cards">${list || `<p class="mute">${T('Pas encore de scénario dans cette langue.')}</p>`}</div>
+      <h3>${T("Mes scénarios")}</h3>${mine.length ? `<ul class="list">${mine.map((m, i) => `<li data-act="lib-mine" data-i="${i}"><span class="n">${i + 1}</span>${esc(m.title)}<span class="mute" style="margin-left:auto">${esc(m.date)}</span><button class="x" data-act="lib-del" data-i="${i}" title="${T("Retirer de ma bibliothèque")}">✕</button></li>`).join('')}</ul>` : `<p class="mute">${T("Aucun pour l'instant. En mode cinéma, « 💾 Garder dans ma bibliothèque » y range le scénario affiché (gardé dans ce navigateur).")}</p>`}
+      <div class="row"><button data-act="lib-keep">${T("💾 Garder le scénario actuel")}</button><button data-act="open">${T("📂 Ouvrir un fichier")}</button><button data-act="lib-blank">${T("✦ Scénario vide")}</button></div>`);
   }
+  const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español' };
   function keepInLibrary() {
-    const title = (App.sc ? App.sc.title : Scen.parse(App.md).title) || 'Sans titre', l = myLib(), i = l.findIndex(x => x.title === title);
-    if (i >= 0 && !confirm(`« ${title} » est déjà dans votre bibliothèque. Le remplacer ?`)) return;
-    const e = { title, md: App.md, date: new Date().toLocaleDateString('fr-FR') };
+    const title = (App.sc ? App.sc.title : Scen.parse(App.md).title) || T('Sans titre'), l = myLib(), i = l.findIndex(x => x.title === title);
+    if (i >= 0 && !confirm(T('« {t} » est déjà dans votre bibliothèque. Le remplacer ?', { t: title }))) return;
+    const e = { title, md: App.md, date: new Date().toLocaleDateString(App.lang) };
     if (i >= 0) l[i] = e; else l.push(e);
-    saveLib(l); toast(`💾 « ${esc(title)} » est dans votre bibliothèque`); if (!$('#modal').hidden) openLibrary();
+    saveLib(l); toast(T('💾 « {t} » est dans votre bibliothèque', { t: esc(title) })); if (!$('#modal').hidden) openLibrary();
   }
   function toggleNames() {
     sky.revealAll = !sky.revealAll; const b = $('#namesbtn'); if (b) b.classList.toggle('on', sky.revealAll);
-    hint(sky.revealAll ? 'Noms cachés révélés (N pour les masquer)' : 'Noms cachés de nouveau masqués', 2500);
+    hint(T(sky.revealAll ? 'Noms cachés révélés (N pour les masquer)' : 'Noms cachés de nouveau masqués'), 2500);
   }
   const AIKEY = 'constellation-lab-ia';
   function openAI(pasteOnly) {
     const o = Object.assign({ cas: '', etapes: 6, voix: true, deviner: true }, (() => { try { return JSON.parse(localStorage.getItem(AIKEY) || '{}'); } catch (e) { return {}; } })());
-    modal(`<h2>🤖 ${pasteOnly ? 'Coller un scénario' : 'Écrire un scénario avec une IA'}</h2>
-      ${pasteOnly ? '' : `<p class="mute">Décrivez votre cas, copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). Elle contient le format des scénarios et un exemple complet. Collez ensuite sa réponse en bas : elle se joue aussitôt.</p>
-      <h3>1. Votre négociation</h3>
-      <textarea id="ai-cas" style="min-height:110px;font:15px/1.5 Georgia,serif" placeholder="Ex. : renouvellement d'un contrat de maintenance entre une PME et un hôpital. Côté hôpital, l'acheteuse négocie, mais la direction financière et les infirmières pèsent. Je veux faire découvrir qui bloque vraiment.">${esc(o.cas)}</textarea>
-      <div class="row" style="align-items:center"><label>Étapes : <select id="ai-etapes" style="width:auto">${[4, 5, 6, 7, 8].map(n => `<option${n === +o.etapes ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="chk"><input type="checkbox" id="ai-deviner"${o.deviner ? ' checked' : ''}> Faire deviner (noms cachés, relief)</label>
-        <label class="chk"><input type="checkbox" id="ai-voix"${o.voix ? ' checked' : ''}> Texte pour la voix</label></div>
-      <div class="row"><button class="primary" data-act="ai-copy">📋 Copier la demande pour l'IA</button></div>
-      <h3>2. La réponse de l'IA</h3>`}
-      <textarea id="ai-md" style="min-height:${pasteOnly ? 320 : 160}px" placeholder="Collez ici le scénario (ou toute la réponse de l'IA : le scénario est retrouvé dedans)."></textarea>
-      <div class="row"><button class="primary" data-act="ai-play">▶ Jouer le scénario</button><button data-act="open">📂 Ouvrir un fichier .md</button></div>
-      <p class="mute" style="margin-top:10px">Ensuite : 📝 Modifier le scénario pour retoucher, 💾 Garder dans ma bibliothèque, ↗ Partager pour l'envoyer aux élèves. Si l'IA s'est trompée sur une ligne, le panneau l'indique : demandez-lui de corriger.</p>`);
+    modal(`<h2>🤖 ${T(pasteOnly ? 'Coller un scénario' : 'Écrire un scénario avec une IA')}</h2>
+      ${pasteOnly ? '' : `<p class="mute">${T("Décrivez votre cas, copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). Elle contient le format des scénarios et un exemple complet. Collez ensuite sa réponse en bas : elle se joue aussitôt.")}</p>
+      <h3>${T("1. Votre négociation")}</h3>
+      <textarea id="ai-cas" style="min-height:110px;font:15px/1.5 Georgia,serif" placeholder="${T("Ex. : renouvellement d'un contrat de maintenance entre une PME et un hôpital. Côté hôpital, l'acheteuse négocie, mais la direction financière et les infirmières pèsent. Je veux faire découvrir qui bloque vraiment.")}">${esc(o.cas)}</textarea>
+      <div class="row" style="align-items:center"><label>${T('Étapes :')} <select id="ai-etapes" style="width:auto">${[4, 5, 6, 7, 8].map(n => `<option${n === +o.etapes ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="chk"><input type="checkbox" id="ai-deviner"${o.deviner ? ' checked' : ''}> ${T("Faire deviner (noms cachés, relief)")}</label>
+        <label class="chk"><input type="checkbox" id="ai-voix"${o.voix ? ' checked' : ''}> ${T("Texte pour la voix")}</label></div>
+      <div class="row"><button class="primary" data-act="ai-copy">${T("📋 Copier la demande pour l'IA")}</button></div>
+      <h3>${T("2. La réponse de l'IA")}</h3>`}
+      <textarea id="ai-md" style="min-height:${pasteOnly ? 320 : 160}px" placeholder="${T("Collez ici le scénario (ou toute la réponse de l'IA : le scénario est retrouvé dedans).")}"></textarea>
+      <div class="row"><button class="primary" data-act="ai-play">${T("▶ Jouer le scénario")}</button><button data-act="open">${T("📂 Ouvrir un fichier .md")}</button></div>
+      <p class="mute" style="margin-top:10px">${T("Ensuite : 📝 Modifier le scénario pour retoucher, 💾 Garder dans ma bibliothèque, ↗ Partager pour l'envoyer aux élèves. Si l'IA s'est trompée sur une ligne, le panneau l'indique : demandez-lui de corriger.")}</p>`);
     if (!pasteOnly) ['#ai-cas', '#ai-etapes', '#ai-deviner', '#ai-voix'].forEach(s => $(s).addEventListener('input', () => {
       try { localStorage.setItem(AIKEY, JSON.stringify({ cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, deviner: $('#ai-deviner').checked, voix: $('#ai-voix').checked })); } catch (e) {}
     }));
   }
   function openHelp() {
+    if (App.lang !== 'fr' && window.I18N && I18N.HELP[App.lang]) return modal(I18N.HELP[App.lang]);
     modal(`<h2>❓ Constellation Lab</h2>
       <p>Une carte du ciel pour montrer <strong>qui compte</strong> dans une négociation : chaque partie prenante est une étoile, son <strong>éclat</strong> dit son pouvoir de décision, les traits disent les <strong>relations</strong> (plein), les <strong>influences</strong> (pointillé fléché) et les <strong>tensions</strong> (pointillé rouge). En <strong>relief</strong>, la carte se révèle en 3D : la hauteur de chaque étoile porte une troisième information (par défaut, l'intérêt à conclure).</p>
       <h3>✏️ Mode libre</h3>
@@ -453,11 +462,11 @@
       <li><strong>Relier</strong> : choisir le type de lien, cliquer une étoile puis une autre.</li>
       <li><strong>☄</strong> : une comète (nouvel entrant) ; <strong>𝑇</strong> : un texte (nom de constellation).</li>
       <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
-      <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
+      <li><strong>${T("📸 Ajouter l'état actuel comme étape")}</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
       <h3>🎬 Mode cinéma</h3>
       <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · 🔊 : voix et sous-titres tapés (bloc <code>voix</code> dans un scénario) · ↗ Partager : liens de l'appli, du scénario et de l'étape, QR codes · <kbd>Q</kbd> : QR code dans le coin de la carte.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
       <h3>Faire deviner</h3>
-      <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans 📚 Bibliothèque.</p>
+      <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans ${T("📚 Bibliothèque")}.</p>
       <h3>Format d'un scénario</h3>
 <pre># Titre du scénario
 &gt; Une phrase de description.
@@ -495,7 +504,8 @@ focus V
       case 'export': return openExport();
       case 'open': closeModal(); return $('#file').click();
       case 'close': return closeModal();
-      case 'lib': return openLibrary();
+      case 'lib': openLibrary.lg = null; return openLibrary();
+      case 'lang': return I18N.setLang(b.dataset.l);
       case 'edit-md': return openEditor();
       case 'del': {
         const s = App.sel; if (!s) return;
@@ -503,16 +513,16 @@ focus V
         return select(null);
       }
       case 'flip': { const s = App.sel; edit(x => { const l = x.links.find(y => Scen.linkKey(y) === s.id); if (l) { [l.a, l.b] = [l.b, l.a]; App.sel = sky.sel = { kind: 'link', id: Scen.linkKey(l) }; } }); return; }
-      case 'link-from': { setTool('relation'); sky.pending = { from: App.sel.id, type: 'relation', x: 0, y: 0 }; hint('Cliquez la seconde étoile'); return; }
+      case 'link-from': { setTool('relation'); sky.pending = { from: App.sel.id, type: 'relation', x: 0, y: 0 }; hint(T('Cliquez la seconde étoile')); return; }
       case 'snap': {
-        const title = prompt("Titre de cette étape :", `Étape ${App.rec.length + 1}`); if (title == null) return;
-        App.rec.push({ title: title || `Étape ${App.rec.length + 1}`, text: '', state: Scen.clone(st) }); renderSide(); save(); toast(`📸 Étape ${App.rec.length} enregistrée`); return;
+        const title = prompt(T('Titre de cette étape :'), T('Étape {n}', { n: App.rec.length + 1 })); if (title == null) return;
+        App.rec.push({ title: title || T('Étape {n}', { n: App.rec.length + 1 }), text: '', state: Scen.clone(st) }); renderSide(); save(); toast(T('📸 Étape {n} enregistrée', { n: App.rec.length })); return;
       }
       case 'rec-del': App.rec.splice(+b.dataset.i, 1); renderSide(); save(); return;
       case 'play-rec': return startReplay(recMd());
       case 'play-build': return startReplay(Scen.buildReplay(st));
-      case 'example': if (!confirm('Remplacer la carte actuelle par la carte d\'exemple ?')) return; edit(x => { const n = Scen.stateAt(Scen.parse(Scen.DEFAULT), 99).state; Object.assign(x, n, { view: x.view, spin: x.spin }); }); return select(null);
-      case 'blank': if (!confirm('Commencer une carte vide ? (↶ annule)')) return; edit(x => { const keep = { view: x.view, spin: x.spin }; Object.keys(x).forEach(k => delete x[k]); Object.assign(x, Scen.empty(), keep); }); App.rec = []; return select(null);
+      case 'example': if (!confirm(T("Remplacer la carte actuelle par la carte d'exemple ?"))) return; edit(x => { const n = Scen.stateAt(Scen.parse(Scen.DEFAULT), 99).state; Object.assign(x, n, { view: x.view, spin: x.spin }); }); return select(null);
+      case 'blank': if (!confirm(T('Commencer une carte vide ? (↶ annule)'))) return; edit(x => { const keep = { view: x.view, spin: x.spin }; Object.keys(x).forEach(k => delete x[k]); Object.assign(x, Scen.empty(), keep); }); App.rec = []; return select(null);
       case 'first': return goStep(0);
       case 'prev': stopPlay(); return goStep(App.step - 1);
       case 'next': stopPlay(); return goStep(App.step + 1);
@@ -521,34 +531,35 @@ focus V
       case 'ai': return openAI(false);
       case 'ai-paste': return openAI(true);
       case 'ai-copy': {
-        const p = Scen.aiPrompt({ cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, voix: $('#ai-voix').checked, deviner: $('#ai-deviner').checked });
-        (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast('📋 Demande copiée : collez-la dans votre IA'), () => { $('#ai-md').value = p; $('#ai-md').select(); toast('Copiez le texte sélectionné (Ctrl+C), puis effacez-le avant de coller la réponse.'); });
+        const p = Scen.aiPrompt({ lang: App.lang, cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, voix: $('#ai-voix').checked, deviner: $('#ai-deviner').checked });
+        (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast(T('📋 Demande copiée : collez-la dans votre IA')), () => { $('#ai-md').value = p; $('#ai-md').select(); toast(T('Copiez le texte sélectionné (Ctrl+C), puis effacez-le avant de coller la réponse.')); });
         return;
       }
       case 'ai-play': {
-        const md = Scen.extract($('#ai-md').value); if (!md.trim()) return toast('Collez d\'abord la réponse de l\'IA.');
+        const md = Scen.extract($('#ai-md').value); if (!md.trim()) return toast(T("Collez d'abord la réponse de l'IA."));
         if (!loadScenario(md, 0)) return; closeModal(); App.step = 0; sky.disp = { stars: {}, links: {}, comets: {}, texts: {} };
         if (App.mode !== 'cinema') setMode('cinema'); else goStep(0);
-        return toast(`🎬 « ${esc(App.sc.title || 'Scénario')} » : ${App.sc.steps.length} étapes${App.sc.errors.length ? ` · ⚠ ${App.sc.errors.length} ligne(s) non comprise(s)` : ''}`);
+        return toast(T('🎬 « {t} » : {n} étapes', { t: esc(App.sc.title || T('Scénario')), n: App.sc.steps.length }) + (App.sc.errors.length ? ' · ⚠ ' + T('{n} ligne(s) non comprise(s)', { n: App.sc.errors.length }) : ''));
       }
       case 'voice': return openVoice();
-      case 'vs-try': return Voice.say('Voici la voix de Constellation Lab.', { uri: VS.uri, rate: VS.rate, lang: App.lang }, {});
+      case 'vs-try': return Voice.say(T('Voici la voix de Constellation Lab.'), { uri: VS.uri, rate: VS.rate, lang: App.lang }, {});
       case 'vs-step': closeModal(); return App.playing ? null : narrate();
       case 'sh-voice': App.shareVoice = b.checked; $('#qr').dataset.url = ''; renderQr(); return openShare(($('nav.seg button.on') || {}).dataset ? $('nav.seg button.on').dataset.k : 'scenario');
       case 'full': return toggleFull();
-      case 'to-libre': { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast('La carte de cette étape est reprise en mode libre (↶ pour revenir).'); return; }
+      case 'to-libre': { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast(T('La carte de cette étape est reprise en mode libre (↶ pour revenir).')); return; }
       case 'md-apply': { const md = $('#mdedit').value; if (loadScenario(md, App.step)) { closeModal(); if (App.mode !== 'cinema') setMode('cinema'); else { sky.disp = { stars: {}, links: {}, comets: {}, texts: {} }; goStep(App.step); } } return; }
-      case 'md-copy': navigator.clipboard.writeText($('#mdedit').value).then(() => toast('📋 Copié')); return;
+      case 'md-copy': navigator.clipboard.writeText($('#mdedit').value).then(() => toast(T('📋 Copié'))); return;
       case 'lib-example': closeModal(); return startReplay(Scen.DEFAULT);
-      case 'lib-open': { const x = Scen.EXAMPLES.find(y => y.id === b.dataset.id); closeModal(); return x && startReplay(x.md); }
+      case 'lib-open': { const md = Scen.example(b.dataset.id, b.dataset.l || App.lang); closeModal(); return md && startReplay(md); }
+      case 'lib-lang': openLibrary.lg = b.dataset.l; return openLibrary();
       case 'lib-mine': { const x = myLib()[+b.dataset.i]; closeModal(); return x && startReplay(x.md); }
-      case 'lib-del': { const l = myLib(), x = l[+b.dataset.i]; if (x && confirm(`Retirer « ${x.title} » de votre bibliothèque ?`)) { l.splice(+b.dataset.i, 1); saveLib(l); } return openLibrary(); }
+      case 'lib-del': { const l = myLib(), x = l[+b.dataset.i]; if (x && confirm(T('Retirer « {t} » de votre bibliothèque ?', { t: x.title }))) { l.splice(+b.dataset.i, 1); saveLib(l); } return openLibrary(); }
       case 'lib-keep': return keepInLibrary();
       case 'qr': return toggleQr();
       case 'bare': return toggleBare();
       case 'copy-link': return copyLink();
       case 'share': return openShare('scenario');
-      case 'sh-copy': { const x = App.shareL[+b.dataset.i]; return copyText(x.url, x.k === 'appli' ? "de l'appli" : x.k === 'scenario' ? 'du scénario' : 'de cette étape'); }
+      case 'sh-copy': { const x = App.shareL[+b.dataset.i]; return copyText(x.url, x.k); }
       case 'sh-native': { const x = App.shareL[+b.dataset.i]; navigator.share({ title: (App.sc && x.k !== 'appli' ? App.sc.title + ' · ' : '') + 'Constellation Lab', url: x.url }).catch(() => {}); return; }
       case 'sh-qr': return openShare(b.dataset.k);
       case 'sh-pin': {
@@ -605,7 +616,7 @@ focus V
   });
 
   /* ---------- Ouvrir un fichier ---------- */
-  function openText(txt) { if (loadScenario(txt, 0)) { App.step = 0; setMode('cinema'); toast(`🎬 « ${esc(App.sc.title || 'Scénario')} » : ${App.sc.steps.length} étapes`); } }
+  function openText(txt) { if (loadScenario(txt, 0)) { App.step = 0; setMode('cinema'); toast(T('🎬 « {t} » : {n} étapes', { t: esc(App.sc.title || T('Scénario')), n: App.sc.steps.length })); } }
   $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(openText); e.target.value = ''; });
   document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dropping'); });
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
@@ -618,9 +629,7 @@ focus V
   const saved = load();
   const qs = new URLSearchParams(location.search);
   setTool('select'); hint(''); sky.padL = 70; sky.editing = true;
-  const lg = (qs.get('lang') || qs.get('langue') || '').toLowerCase().slice(0, 2);
-  App.lang = Scen.LANGS.includes(lg) ? lg : 'fr'; document.documentElement.lang = App.lang;
-  if (App.lang !== 'fr') setTimeout(() => toast(App.lang === 'en' ? 'English version coming soon: the interface is in French for now.' : 'Versión en español próximamente: por ahora la interfaz está en francés.'), 600);
+  App.lang = I18N.lang;
   App.urlVoice = qs.get('voix') === '1' || qs.get('voice') === '1' || qs.get('voz') === '1';
   if (App.urlVoice) { VS.voice = Voice.ok; VS.subs = true; }
   const etape = Math.max(0, (parseInt(qs.get('etape') || qs.get('step') || qs.get('paso'), 10) || 1) - 1);
@@ -628,7 +637,7 @@ focus V
   if (ex) { loadScenario(ex, etape); setMode('cinema'); }
   else if (packed) {
     sky.setState(App.state, { instant: true }); renderSide();
-    unpack(packed).then(md => { if (loadScenario(md, etape)) { setMode('cinema'); if (App.urlVoice) { stopNarration(); startOverlay(); } } }).catch(() => toast('⚠ Ce lien ne contient pas un scénario lisible.'));
+    unpack(packed).then(md => { if (loadScenario(md, etape)) { setMode('cinema'); if (App.urlVoice) { stopNarration(); startOverlay(); } } }).catch(() => toast(T('⚠ Ce lien ne contient pas un scénario lisible.')));
   }
   else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.DEFAULT : App.md, 0); setMode('cinema'); }
   else if (!saved || saved.mode === 'cinema') { loadScenario(App.md, saved ? saved.step || 0 : 0); setMode('cinema'); } // première visite : la démo, en mode cinéma
