@@ -11,7 +11,7 @@
      view : 'carte' | '3d', spin : bool, axis : libellé de la hauteur, names : afficher les noms
      Une étoile peut avoir hidden: true (nom masqué, à faire deviner). */
   /** Traduction de l'interface (remplacée par I18N.T dans la page). */
-  S.T = window.I18N ? I18N.T : (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => v && v[k] != null ? v[k] : m);
+  S.T = G.I18N ? G.I18N.T : (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => v && v[k] != null ? v[k] : m);
   S.empty = () => ({ title: S.T('Carte des parties prenantes'), subtitle: S.T("Éclat de l'étoile : pouvoir de décision · trait plein : relation · pointillé : influence"),
     axis: S.T('intérêt à conclure'), stars: {}, links: [], comets: {}, texts: {}, view: 'carte', spin: false, names: true });
   S.clone = st => JSON.parse(JSON.stringify(st));
@@ -685,14 +685,16 @@ rotation oui
 `;
 
   /* Scénarios fournis. Chaque id est le même dans toutes les langues (il sert dans les liens :
-     ?scenario=<id>&lang=fr|en|es&etape=N). Une langue absente retombe sur le français. */
+     ?scenario=<id>&lang=fr|en|es&etape=N). Une langue absente retombe sur le français.
+     Les autres scénarios de la bibliothèque sont écrits dans scenarios/<id>.<langue>.md et ajoutés
+     par js/bibliotheque.js (généré : node scenarios/construire.mjs). */
   S.LANGS = ['fr', 'en', 'es'];
   S.EXAMPLES = [
     { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, vendeur·euse et acheteur·euse rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST, en: S.TWIST_EN, es: S.TWIST_ES } },
     { id: 'qui-decide', title: 'Qui décide vraiment ?', desc: "la vente d'un logiciel : 6 étapes, avec le relief à la fin", md: S.EXAMPLE, langs: { fr: S.EXAMPLE } }
   ];
   S.example = (id, lang) => { const x = S.EXAMPLES.find(e => e.id === id); return x ? (x.langs[lang] || x.langs.fr) : null; };
-  S.DEFAULT = S.example('sources-cachees', window.I18N ? I18N.lang : 'fr'); // scénario ouvert par défaut, dans la langue de l'interface
+  S.DEFAULT = S.example('sources-cachees', G.I18N ? G.I18N.lang : 'fr'); // scénario ouvert par défaut, dans la langue de l'interface
   S.exampleId = md => { const x = S.EXAMPLES.find(e => Object.values(e.langs).includes(md)); return x ? x.id : null; };
 
   S.EMPTY_MD = `# Nouvelle carte\n\n## 1. Première étape\nCommentaire de l'étape.\n\n\`\`\`ciel\netoile A "Partie A" 30 50 eclat 4\netoile B "Partie B" 70 50 eclat 4\nrelation A B\n\`\`\`\n`;

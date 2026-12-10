@@ -313,6 +313,8 @@
     loop();
   }
   function stopPlay() { App.playing = false; App.playTok = (App.playTok || 0) + 1; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.innerHTML = `⏵<span class="lbl"> ${T('Lecture')}</span>`; }
+  /** Passe en mode libre avec la carte de l'étape affichée (la carte libre d'avant reste accessible par ↶). */
+  function toLibre() { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast(T('La carte de cette étape est reprise en mode libre (↶ pour revenir).')); }
   function startReplay(md) { if (!loadScenario(md, 0)) return; App.step = 0; setMode('cinema'); }
 
   /* ---------- Liens et QR code ----------
@@ -493,6 +495,7 @@ focus V
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act],[data-mode],[data-view],[data-tool],#spin'); if (!b) return;
     if (b.id === 'spin') { setView('3d', !sky.spin); return; }
+    if (b.dataset.mode === 'libre' && App.mode === 'cinema' && App.sc) return toLibre(); // rester dans le scénario en cours
     if (b.dataset.mode) return setMode(b.dataset.mode);
     if (b.dataset.view) return setView(b.dataset.view);
     if (b.dataset.tool) return setTool(b.dataset.tool);
@@ -546,7 +549,7 @@ focus V
       case 'vs-step': closeModal(); return App.playing ? null : narrate();
       case 'sh-voice': App.shareVoice = b.checked; $('#qr').dataset.url = ''; renderQr(); return openShare(($('nav.seg button.on') || {}).dataset ? $('nav.seg button.on').dataset.k : 'scenario');
       case 'full': return toggleFull();
-      case 'to-libre': { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast(T('La carte de cette étape est reprise en mode libre (↶ pour revenir).')); return; }
+      case 'to-libre': return toLibre();
       case 'md-apply': { const md = $('#mdedit').value; if (loadScenario(md, App.step)) { closeModal(); if (App.mode !== 'cinema') setMode('cinema'); else { sky.disp = { stars: {}, links: {}, comets: {}, texts: {} }; goStep(App.step); } } return; }
       case 'md-copy': navigator.clipboard.writeText($('#mdedit').value).then(() => toast(T('📋 Copié'))); return;
       case 'lib-example': closeModal(); return startReplay(Scen.DEFAULT);
