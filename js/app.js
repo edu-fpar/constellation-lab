@@ -268,15 +268,17 @@
     const vs = Voice.list(App.lang), cur = Voice.pick(VS.uri, App.lang);
     modal(`<h2>${T("🔊 Voix et sous-titres")}</h2>
       <p class="mute">${T("Pour les élèves qui suivent seul·es un scénario. En classe, c'est vous qui commentez : laissez plutôt coupé.")}</p>
-      <label class="chk"><input type="checkbox" id="vs-voice"${VS.voice ? ' checked' : ''}${Voice.ok ? '' : ' disabled'}> ${T("Lire le commentaire à voix haute")}${Voice.ok ? '' : ` <small class="mute">(${T("ce navigateur n'a pas de voix")})</small>`}</label>
-      <label class="chk"><input type="checkbox" id="vs-subs"${VS.subs ? ' checked' : ''}> ${T("Sous-titres tapés en direct, sur la carte")}</label>
+      <label class="tgl"><input type="checkbox" id="vs-voice"${VS.voice ? ' checked' : ''}${Voice.ok ? '' : ' disabled'}><span class="sw"></span><span class="tx"><b>🔊 ${T("Lire les commentaires à voix haute")}</b>${Voice.ok ? '' : `<small>${T("ce navigateur n'a pas de voix")}</small>`}</span></label>
+      <label class="tgl"><input type="checkbox" id="vs-subs"${VS.subs ? ' checked' : ''}><span class="sw"></span><span class="tx"><b>💬 ${T("Sous-titres tapés en direct, sur la carte")}</b></span></label>
       <label class="f">${T("Voix")}</label>
       ${vs.length ? `<select id="vs-uri">${vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${v.localService ? '' : ' · ' + T('en ligne')}</option>`).join('')}</select>` : `<p class="mute">${T('Aucune voix dans cette langue sur cet appareil (ou pas encore chargée) : la voix par défaut sera utilisée.')}</p>`}
       <label class="f">${T('Vitesse :')} <span id="vs-rv">${num(VS.rate)}</span></label><input type="range" id="vs-rate" min="0.7" max="1.4" step="0.05" value="${VS.rate}">
-      <div class="row"><button data-act="vs-try"${Voice.ok ? '' : ' disabled'}>${T("▶ Essayer")}</button><button class="primary" data-act="vs-step">${T("🔁 Relire l'étape")}</button></div>
+      <div class="row"><button data-act="vs-try"${Voice.ok ? '' : ' disabled'}>${T("▶ Essayer la voix")}</button><button class="primary" data-act="vs-on" id="vs-on"></button></div>
       <p class="mute" style="margin-top:12px">${T("Les voix viennent du navigateur et du système : sur Edge, les voix « Natural » sont les plus naturelles (elles demandent une connexion). Pour un lien qui démarre avec la voix, cochez l'option dans ↗ Partager.")}</p>`);
-    const upd = () => { VS.voice = $('#vs-voice').checked; VS.subs = $('#vs-subs').checked; const u = $('#vs-uri'); if (u) VS.uri = u.value; VS.rate = +$('#vs-rate').value; $('#vs-rv').textContent = num(VS.rate); saveVS(); syncVoiceBtn(); };
+    const btn = () => { const on = VS.voice || VS.subs; $('#vs-on').textContent = on ? T('🔇 Couper la lecture') : T('🔊 Activer la lecture des commentaires'); };
+    const upd = () => { VS.voice = $('#vs-voice').checked; VS.subs = $('#vs-subs').checked; const u = $('#vs-uri'); if (u) VS.uri = u.value; VS.rate = +$('#vs-rate').value; $('#vs-rv').textContent = num(VS.rate); saveVS(); syncVoiceBtn(); btn(); };
     ['#vs-voice', '#vs-subs', '#vs-uri', '#vs-rate'].forEach(s => { const e = $(s); if (e) e.addEventListener('input', upd); });
+    btn();
   }
   Voice.onChange(() => { if ($('#vs-uri') === null && $('#vs-voice') && Voice.list(App.lang).length) openVoice(); });
   function startOverlay() {
@@ -456,7 +458,8 @@
     }));
   }
   function openHelp() {
-    if (App.lang !== 'fr' && window.I18N && I18N.HELP[App.lang]) return modal(I18N.HELP[App.lang]);
+    const foot = `<p class="others"><a href="https://labs.fxparlant.net/" target="_blank" rel="noopener">${T('🧰 Les autres outils')}</a> · labs.fxparlant.net</p>`;
+    if (App.lang !== 'fr' && window.I18N && I18N.HELP[App.lang]) return modal(I18N.HELP[App.lang] + foot);
     modal(`<h2>❓ Constellation Lab</h2>
       <p>Une carte du ciel pour montrer <strong>qui compte</strong> dans une négociation : chaque partie prenante est une étoile, son <strong>éclat</strong> dit son pouvoir de décision, les traits disent les <strong>relations</strong> (plein), les <strong>influences</strong> (pointillé fléché) et les <strong>tensions</strong> (pointillé rouge). En <strong>relief</strong>, la carte se révèle en 3D : la hauteur de chaque étoile porte une troisième information (par défaut, l'intérêt à conclure).</p>
       <h3>✏️ Mode libre</h3>
@@ -488,7 +491,7 @@ focus V
 \`\`\`</pre>
       <p>Positions en % de la carte (x de gauche à droite, y de haut en bas). <strong>Éclat</strong> de 1 à 7 ; <strong>hauteur</strong> de −100 à 100 ; couleur <code>or</code>, <code>bleu</code> ou <code>rouge</code>.<br>
       Autres commandes : <code>eclat ID n</code> · <code>hauteur ID n</code> · <code>deplace ID x y</code> · <code>coupe A B</code> · <code>retire ID</code> · <code>titre …</code> · <code>sous-titre …</code> · <code>axe …</code> (ce que signifie la hauteur) · <code>vue relief</code> / <code>vue carte</code> (<code>vue relief lente 8</code> : bascule en 8 secondes) · <code>masque ID</code> / <code>montre ID</code> (ou <code>tout</code>) · <code>noms masques</code> / <code>noms visibles</code> · <code>rotation oui</code> / <code>non</code>. Les étapes s'additionnent ; <code>focus</code> ne vaut que pour son étape.</p>
-      <p class="mute">Tout reste dans ce navigateur : rien n'est envoyé nulle part.</p>`);
+      <p class="mute">Tout reste dans ce navigateur : rien n'est envoyé nulle part.</p>` + foot);
   }
 
   /* ---------- Boutons ---------- */
@@ -545,8 +548,14 @@ focus V
         return toast(T('🎬 « {t} » : {n} étapes', { t: esc(App.sc.title || T('Scénario')), n: App.sc.steps.length }) + (App.sc.errors.length ? ' · ⚠ ' + T('{n} ligne(s) non comprise(s)', { n: App.sc.errors.length }) : ''));
       }
       case 'voice': return openVoice();
-      case 'vs-try': return Voice.say(T('Voici la voix de Constellation Lab.'), { uri: VS.uri, rate: VS.rate, lang: App.lang }, {});
-      case 'vs-step': closeModal(); return App.playing ? null : narrate();
+      case 'vs-try': stopNarration(); return setTimeout(() => Voice.say(T('Voici la voix de Constellation Lab.'), { uri: VS.uri, rate: VS.rate, lang: App.lang }, {}), 60);
+      case 'vs-on': {
+        const on = !(VS.voice || VS.subs); VS.voice = on && Voice.ok; VS.subs = on; saveVS(); syncVoiceBtn(); closeModal();
+        if (!on) return stopNarration();
+        if (App.mode !== 'cinema' && App.sc) setMode('cinema');
+        toast(App.sc ? T('🔊 Lecture activée : chaque étape est lue et sous-titrée.') : T('🔊 Lecture activée : elle démarrera avec un scénario (📚 Bibliothèque).'));
+        return App.playing ? null : narrate();
+      }
       case 'sh-voice': App.shareVoice = b.checked; $('#qr').dataset.url = ''; renderQr(); return openShare(($('nav.seg button.on') || {}).dataset ? $('nav.seg button.on').dataset.k : 'scenario');
       case 'full': return toggleFull();
       case 'to-libre': return toLibre();
