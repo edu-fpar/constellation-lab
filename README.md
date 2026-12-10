@@ -88,12 +88,16 @@ L'interface existe en **français, anglais et espagnol** (FR · EN · ES en haut
 - les **scénarios fournis** :
   - **Les sources cachées** (ouvert par défaut) : vu du dessus, vendeur·euse et acheteur·euse semblent rayonner. La carte bascule lentement, et l'on découvre sous chaque étoile la vraie source de la lumière : la direction côté vente, la personne qui décide côté achat. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché. En français, anglais et espagnol.
   - **Qui décide vraiment ?** : la vente d'un logiciel, avec le relief à la fin (en français).
-  - Cinq scénarios au-delà de la négociation commerciale, en français, anglais et espagnol. Chaque étape finit par une *question pour la salle* (affichée dans le panneau, jamais lue par la voix) qui amène l'étape suivante :
+  - Huit scénarios au-delà de la négociation commerciale, en français, anglais et espagnol. Chaque étape finit par une *question pour la salle* (affichée dans le panneau, jamais lue par la voix) qui amène l'étape suivante :
     - **Qui freine vraiment ?** (conduite du changement, management, GRH) : une PME change de logiciel de gestion. Hauteur : adhésion au changement. Sous l'équipe comptable se cache la vraie leader d'opinion.
     - **Qui décide, qui subit ?** (aménagement, EMC, géographie) : un parc éolien. Hauteur : exposition aux effets du projet. Ceux qui décident sont en bas, ceux qui vivront avec en haut ; sous les éleveurs, le propriétaire du terrain.
     - **Les petites étoiles** (COP climat, HGGSP, relations internationales) : hauteur : vulnérabilité. Les petits États insulaires brillent à peine mais dominent en relief ; sous le grand pays pétrolier, les lobbys des énergies fossiles ; une coalition fait monter les petites étoiles.
     - **Qui tient vraiment la start-up ?** (levée de fonds, finance, entrepreneuriat) : éclat = part du capital, hauteur = contrôle réel (pacte d'actionnaires). Un business angel à 2 % a un droit de veto.
     - **Antigone : deux lois** (lettres, philosophie) : hauteur : fidélité aux lois divines ou à la loi de la cité. Créon brille, Antigone domine en relief ; le peuple de Thèbes parle par la bouche d'Hémon.
+    - Trois tragédies de Shakespeare, à côté d'Antigone :
+      - **Macbeth : la couronne et l'abîme** : hauteur : légitimité et loyauté. Macbeth gagne en éclat et descend à chaque crime ; sous lui, Lady Macbeth ; deux comètes, les sorcières et la forêt de Birnam.
+      - **Le Roi Lear : qui aime vraiment ?** : hauteur : fidélité sincère. Le pouvoir passe du roi à ses filles ; Cordélia, déshéritée, est tout en haut ; Kent revient déguisé sous un serviteur.
+      - **Jules César : qui mène le complot ?** : hauteur : fidélité à la République. Brutus semble mener les conjurés ; sous lui, Cassius ; le discours de Marc Antoine retourne la foule.
 - **vos scénarios** : « 💾 Garder dans ma bibliothèque », en mode cinéma. Ils restent dans ce navigateur ; pour les transmettre, exportez-les en `.md`.
 
 ## Faire deviner

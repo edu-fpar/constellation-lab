@@ -11,7 +11,7 @@ const root = path.join(dir, '..');
 const Scen = createRequire(import.meta.url)(path.join(root, 'js', 'scenario.js'));
 
 // Ordre dans la bibliothèque (après « Les sources cachées » et « Qui décide vraiment ? »).
-const ORDRE = ['qui-freine', 'qui-subit', 'petites-etoiles', 'qui-tient-la-startup', 'antigone'];
+const ORDRE = ['qui-freine', 'qui-subit', 'petites-etoiles', 'qui-tient-la-startup', 'antigone', 'macbeth', 'roi-lear', 'jules-cesar'];
 
 const items = {};
 let erreurs = 0;
