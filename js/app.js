@@ -179,7 +179,8 @@
       <div class="row"><button data-act="play-rec">🎬 Rejouer ces ${App.rec.length} étapes</button></div>` : ''}
       <div class="row"><button data-act="play-build" title="Une étape par étoile, dans l'ordre où elles ont été placées">🎬 Rejouer la construction</button></div>
     </div>
-    <div class="sec"><div class="row"><button data-act="example">✨ Carte d'exemple</button><button data-act="blank">✦ Nouvelle carte vide</button></div></div>`;
+    <div class="sec"><div class="row"><button data-act="example">✨ Carte d'exemple</button><button data-act="blank">✦ Nouvelle carte vide</button></div>
+      <div class="row"><button data-act="ai">🤖 Écrire un scénario avec une IA</button></div></div>`;
     side.innerHTML = h;
   }
   function syncForm() { const s = App.sel; if (!s || s.kind !== 'star') return; const o = App.state.stars[s.id], i = $('#side [data-f="z"]'); if (i && o) { i.value = o.z; i.previousElementSibling.querySelector('output').textContent = o.z; } }
@@ -228,7 +229,10 @@
       <div class="sec"><h2>Étapes</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || 'Étape ' + (i + 1))}</li>`).join('')}</ul></div>
       <div class="sec"><div class="row"><button data-act="edit-md">📝 Modifier le scénario</button><button data-act="to-libre" title="Reprendre la carte de cette étape en mode libre">✏️ Reprendre en libre</button></div>
       <div class="row"><button data-act="lib">📚 Bibliothèque</button><button data-act="lib-keep">💾 Garder dans ma bibliothèque</button></div>
-      <div class="row"><button data-act="copy-link" title="Lien vers cette étape, sur ${esc(SITE)}">🔗 Copier le lien de cette étape</button><button data-act="share">↗ Partager…</button></div></div>`;
+      <div class="row"><button data-act="copy-link" title="Lien vers cette étape, sur ${esc(SITE)}">🔗 Copier le lien de cette étape</button><button data-act="share">↗ Partager…</button></div></div>
+      <div class="sec"><h2>Créer le vôtre</h2>
+      <div class="row"><button data-act="go-libre" title="Placer et relier vous-même les étoiles">✏️ Dessiner ma carte</button><button class="primary" data-act="ai">🤖 Écrire un scénario avec une IA</button></div>
+      <div class="row"><button data-act="ai-paste">📋 Coller un scénario</button><button data-act="open">📂 Ouvrir un fichier .md</button></div></div>`;
     $('#stepno').textContent = `${App.step + 1} / ${sc.steps.length}`;
   }
   function loadScenario(md, step) {
@@ -422,6 +426,25 @@
     sky.revealAll = !sky.revealAll; const b = $('#namesbtn'); if (b) b.classList.toggle('on', sky.revealAll);
     hint(sky.revealAll ? 'Noms cachés révélés (N pour les masquer)' : 'Noms cachés de nouveau masqués', 2500);
   }
+  const AIKEY = 'constellation-lab-ia';
+  function openAI(pasteOnly) {
+    const o = Object.assign({ cas: '', etapes: 6, voix: true, deviner: true }, (() => { try { return JSON.parse(localStorage.getItem(AIKEY) || '{}'); } catch (e) { return {}; } })());
+    modal(`<h2>🤖 ${pasteOnly ? 'Coller un scénario' : 'Écrire un scénario avec une IA'}</h2>
+      ${pasteOnly ? '' : `<p class="mute">Décrivez votre cas, copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). Elle contient le format des scénarios et un exemple complet. Collez ensuite sa réponse en bas : elle se joue aussitôt.</p>
+      <h3>1. Votre négociation</h3>
+      <textarea id="ai-cas" style="min-height:110px;font:15px/1.5 Georgia,serif" placeholder="Ex. : renouvellement d'un contrat de maintenance entre une PME et un hôpital. Côté hôpital, l'acheteuse négocie, mais la direction financière et les infirmières pèsent. Je veux faire découvrir qui bloque vraiment.">${esc(o.cas)}</textarea>
+      <div class="row" style="align-items:center"><label>Étapes : <select id="ai-etapes" style="width:auto">${[4, 5, 6, 7, 8].map(n => `<option${n === +o.etapes ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="chk"><input type="checkbox" id="ai-deviner"${o.deviner ? ' checked' : ''}> Faire deviner (noms cachés, relief)</label>
+        <label class="chk"><input type="checkbox" id="ai-voix"${o.voix ? ' checked' : ''}> Texte pour la voix</label></div>
+      <div class="row"><button class="primary" data-act="ai-copy">📋 Copier la demande pour l'IA</button></div>
+      <h3>2. La réponse de l'IA</h3>`}
+      <textarea id="ai-md" style="min-height:${pasteOnly ? 320 : 160}px" placeholder="Collez ici le scénario (ou toute la réponse de l'IA : le scénario est retrouvé dedans)."></textarea>
+      <div class="row"><button class="primary" data-act="ai-play">▶ Jouer le scénario</button><button data-act="open">📂 Ouvrir un fichier .md</button></div>
+      <p class="mute" style="margin-top:10px">Ensuite : 📝 Modifier le scénario pour retoucher, 💾 Garder dans ma bibliothèque, ↗ Partager pour l'envoyer aux élèves. Si l'IA s'est trompée sur une ligne, le panneau l'indique : demandez-lui de corriger.</p>`);
+    if (!pasteOnly) ['#ai-cas', '#ai-etapes', '#ai-deviner', '#ai-voix'].forEach(s => $(s).addEventListener('input', () => {
+      try { localStorage.setItem(AIKEY, JSON.stringify({ cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, deviner: $('#ai-deviner').checked, voix: $('#ai-voix').checked })); } catch (e) {}
+    }));
+  }
   function openHelp() {
     modal(`<h2>❓ Constellation Lab</h2>
       <p>Une carte du ciel pour montrer <strong>qui compte</strong> dans une négociation : chaque partie prenante est une étoile, son <strong>éclat</strong> dit son pouvoir de décision, les traits disent les <strong>relations</strong> (plein), les <strong>influences</strong> (pointillé fléché) et les <strong>tensions</strong> (pointillé rouge). En <strong>relief</strong>, la carte se révèle en 3D : la hauteur de chaque étoile porte une troisième information (par défaut, l'intérêt à conclure).</p>
@@ -494,6 +517,20 @@ focus V
       case 'prev': stopPlay(); return goStep(App.step - 1);
       case 'next': stopPlay(); return goStep(App.step + 1);
       case 'play': return play();
+      case 'go-libre': return setMode('libre');
+      case 'ai': return openAI(false);
+      case 'ai-paste': return openAI(true);
+      case 'ai-copy': {
+        const p = Scen.aiPrompt({ cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, voix: $('#ai-voix').checked, deviner: $('#ai-deviner').checked });
+        (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast('📋 Demande copiée : collez-la dans votre IA'), () => { $('#ai-md').value = p; $('#ai-md').select(); toast('Copiez le texte sélectionné (Ctrl+C), puis effacez-le avant de coller la réponse.'); });
+        return;
+      }
+      case 'ai-play': {
+        const md = Scen.extract($('#ai-md').value); if (!md.trim()) return toast('Collez d\'abord la réponse de l\'IA.');
+        if (!loadScenario(md, 0)) return; closeModal(); App.step = 0; sky.disp = { stars: {}, links: {}, comets: {}, texts: {} };
+        if (App.mode !== 'cinema') setMode('cinema'); else goStep(0);
+        return toast(`🎬 « ${esc(App.sc.title || 'Scénario')} » : ${App.sc.steps.length} étapes${App.sc.errors.length ? ` · ⚠ ${App.sc.errors.length} ligne(s) non comprise(s)` : ''}`);
+      }
       case 'voice': return openVoice();
       case 'vs-try': return Voice.say('Voici la voix de Constellation Lab.', { uri: VS.uri, rate: VS.rate, lang: App.lang }, {});
       case 'vs-step': closeModal(); return App.playing ? null : narrate();
@@ -594,7 +631,7 @@ focus V
     unpack(packed).then(md => { if (loadScenario(md, etape)) { setMode('cinema'); if (App.urlVoice) { stopNarration(); startOverlay(); } } }).catch(() => toast('⚠ Ce lien ne contient pas un scénario lisible.'));
   }
   else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.DEFAULT : App.md, 0); setMode('cinema'); }
-  else if (saved && saved.mode === 'cinema') { loadScenario(App.md, saved.step || 0); setMode('cinema'); }
+  else if (!saved || saved.mode === 'cinema') { loadScenario(App.md, saved ? saved.step || 0 : 0); setMode('cinema'); } // première visite : la démo, en mode cinéma
   else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); syncUrl(); }
   // Le navigateur ne parle qu'après un geste : la voix démarre par « ▶ Lancer ».
   if (App.mode === 'cinema' && VS.voice) { stopNarration(); startOverlay(); }

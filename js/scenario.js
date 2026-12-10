@@ -469,6 +469,57 @@ rotation oui
 
   S.EMPTY_MD = `# Nouvelle carte\n\n## 1. Première étape\nCommentaire de l'étape.\n\n\`\`\`ciel\netoile A "Partie A" 30 50 eclat 4\netoile B "Partie B" 70 50 eclat 4\nrelation A B\n\`\`\`\n`;
 
+  /* ---------- Écrire un scénario avec une IA ---------- */
+  /** Demande à copier dans une IA (Claude, ChatGPT, Le Chat…). o : { cas, etapes, voix, deviner } */
+  S.aiPrompt = function (o) {
+    o = o || {};
+    const F = '```';
+    return `Tu vas écrire un scénario pour Constellation Lab, un outil de cours de négociation : une carte du ciel où chaque partie prenante est une étoile. Le scénario se joue étape par étape devant une classe (mode cinéma).
+
+## La situation à représenter
+${(o.cas || '').trim() || "(Choisis une négociation commerciale réaliste et pose-moi d'abord 2 ou 3 questions si la situation n'est pas claire.)"}
+
+## Ce que je veux
+- ${o.etapes || 6} étapes environ, qui font progresser la compréhension : d'abord ce qu'on voit à la table, puis ce qu'on découvre.
+- Chaque étape : un titre, un commentaire court (2 à 4 phrases, en markdown), une question pour la salle en italique quand c'est utile, puis les commandes de la carte.${o.voix ? `
+- Ajoute à chaque étape un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).` : ''}${o.deviner ? `
+- Fais deviner : place au moins une étoile cachée (option masque), révélée plus tard par « montre ID » ; tu peux superposer deux étoiles au même point de la carte, à des hauteurs différentes, puis basculer la carte en relief (« vue relief lente 8 ») pour les séparer.` : ''}
+- Noms d'étoiles courts (2 ou 3 mots), sans article ; en français, écriture inclusive avec point médian (Vendeur·euse, Acheteur·euse, Décideur·euse).
+
+## Le format (respecte-le exactement)
+Réponds uniquement avec le scénario, dans un bloc de code délimité par QUATRE accents graves (\`\`\`\`markdown … \`\`\`\`), pour que les blocs ${F}ciel à l'intérieur restent intacts.
+
+- \`# Titre\` puis \`> une phrase de description\`.
+- Une étape par titre \`## 1. Titre de l'étape\`, suivie du commentaire.
+- Les commandes de la carte dans un bloc ${F}ciel (une commande par ligne). Les étapes s'additionnent : chaque étape repart de la carte de la précédente ; \`focus\` ne vaut que pour son étape.
+
+Commandes :
+- \`titre …\`, \`sous-titre …\`, \`axe …\` (ce que signifie la hauteur, ex. « intérêt à conclure » ou « à la table (en haut) ou en coulisses (en bas) »).
+- \`etoile ID "Nom" x y eclat n hauteur h couleur c gauche masque\` : ID court sans espace (V, A, DG…) ; x et y en % de la carte (x de 0 à 100 de gauche à droite, y de 0 à 100 de haut en bas ; reste entre 12 et 88) ; éclat de 1 à 7 = pouvoir ; hauteur de -100 à 100 (visible en relief) ; couleur or, bleu ou rouge ; « gauche » met le nom à gauche de l'étoile (utile au bord gauche) ; « masque » cache le nom. Seuls ID, nom, x et y sont obligatoires.
+- \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\`, \`retire ID\`.
+- Liens : \`relation A B\` (trait plein), \`influence A -> B\` (pointillé fléché), \`tension A B\` (pointillé rouge), option \`force 1 à 3\` ; \`coupe A B\` retire un lien.
+- \`comete ID "Nom" x y angle a\` : un nouvel entrant ; \`texte ID "Texte" x y\` : un nom de constellation.
+- \`masque ID\` / \`montre ID\` (ou \`tout\`) : cacher ou révéler un nom ; \`noms masques\` / \`noms visibles\`.
+- \`vue relief\`, \`vue relief lente 8\` (bascule en 8 secondes), \`vue carte\`, \`rotation oui\` / \`non\`.
+- \`focus A B\` : met ces étoiles en lumière pendant l'étape.
+
+## Un exemple complet
+${F}\`markdown
+${S.TWIST.trim()}
+${F}\``;
+  };
+  /** Extrait le scénario d'une réponse d'IA (bloc ````markdown, texte autour…). */
+  S.extract = function (txt) {
+    let L = String(txt || '').replace(/\r/g, '').split('\n');
+    const outer = L.findIndex(l => /^\s*`{4,}\s*(markdown|md)?\s*$/i.test(l));
+    if (outer >= 0) { const end = L.findIndex((l, i) => i > outer && /^\s*`{4,}\s*$/.test(l)); L = L.slice(outer + 1, end > 0 ? end : undefined); }
+    const h = L.findIndex(l => /^#\s+\S/.test(l)); if (h > 0) L = L.slice(h);
+    // Bloc ```markdown à trois accents : la dernière clôture est en trop.
+    const fences = L.filter(l => /^\s*(```|~~~)/.test(l)).length;
+    if (fences % 2) { const k = L.map(l => /^\s*(```|~~~)\s*$/.test(l)).lastIndexOf(true); if (k >= 0) L = L.slice(0, k); }
+    return L.join('\n').trim() + '\n';
+  };
+
   G.Scen = S;
   if (typeof module !== 'undefined') module.exports = S;
 })(typeof window !== 'undefined' ? window : globalThis);

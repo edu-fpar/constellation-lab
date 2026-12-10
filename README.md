@@ -58,6 +58,14 @@ Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adr
 - **Q** affiche ou masque le QR code dans le coin de la carte ; un clic l'agrandit. Si le scénario est trop long pour un QR code, il mène à l'appli.
 - **🔗 Copier le lien de cette étape** (panneau du cinéma) reste en raccourci.
 
+## À l'ouverture
+
+À la première visite, l'appli s'ouvre en **mode cinéma** sur la démo « Les sources cachées ». Ensuite, elle reprend là où on l'a laissée. Sous les étapes, « Créer le vôtre » propose :
+
+- **✏️ Dessiner ma carte** : le mode libre ;
+- **🤖 Écrire un scénario avec une IA** : on décrit sa négociation (nombre d'étapes, noms à faire deviner, texte pour la voix), on copie une demande toute prête (le format complet et un exemple) dans Claude, ChatGPT, Le Chat…, puis on colle la réponse : le scénario est retrouvé dans le texte de l'IA et se joue aussitôt ;
+- **📋 Coller un scénario** ou **📂 Ouvrir un fichier .md**.
+
 ## Deux modes
 
 - **✏️ Libre** : placer les étoiles (outil ✦ ou double-clic), les déplacer, les relier, régler leur éclat, leur hauteur et leur couleur. En relief, faire glisser une étoile la monte ou la descend. ↶ ↷ annulent ou rétablissent.
