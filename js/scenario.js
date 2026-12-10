@@ -8,9 +8,10 @@
      links : [ { a, b, type: relation|influence|tension, force: 1-3 } ]
      comets : { id: { id, name, x, y, angle } }
      texts : { id: { id, text, x, y } }
-     view : 'carte' | '3d', spin : bool, axis : libellé de la hauteur */
+     view : 'carte' | '3d', spin : bool, axis : libellé de la hauteur, names : afficher les noms
+     Une étoile peut avoir hidden: true (nom masqué, à faire deviner). */
   S.empty = () => ({ title: 'Carte des parties prenantes', subtitle: "Éclat de l'étoile : pouvoir de décision · trait plein : relation · pointillé : influence",
-    axis: 'intérêt à conclure', stars: {}, links: [], comets: {}, texts: {}, view: 'carte', spin: false });
+    axis: 'intérêt à conclure', stars: {}, links: [], comets: {}, texts: {}, view: 'carte', spin: false, names: true });
   S.clone = st => JSON.parse(JSON.stringify(st));
   S.linkKey = l => l.type === 'influence' ? `${l.a}>${l.b}:${l.type}` : `${[l.a, l.b].sort().join('~')}:${l.type}`;
   S.COLORS = { or: '#fff6d8', bleu: '#cfe6ff', rouge: '#ffc2ae' };
@@ -35,6 +36,7 @@
       else if (['couleur', 'teinte'].includes(k) && v) { o.color = norm(v); i++; }
       else if (['force', 'f'].includes(k) && num(v) != null) { o.force = num(v); i++; }
       else if (['angle', 'direction'].includes(k) && num(v) != null) { o.angle = num(v); i++; }
+      else if (['masque', 'cache', 'mystere', 'secret'].includes(k)) o.hidden = true;
       else if (k === 'gauche') o.left = true;
       else if (k === 'droite') o.left = false;
       else if (['or', 'bleu', 'rouge'].includes(k)) o.color = k;
@@ -62,7 +64,7 @@
         st.stars[k] = Object.assign({ id: k, name: name || k, x: 50, y: 50, z: 0, eclat: 3, color: 'or', left: false }, old || {},
           name ? { name } : {}, p.xy ? { x: clamp(p.xy[0], 0, 100), y: clamp(p.xy[1], 0, 100) } : {},
           o.z != null ? { z: clamp(o.z, -100, 100) } : {}, o.eclat != null ? { eclat: clamp(o.eclat, 1, 7) } : {},
-          o.color && S.COLORS[o.color] ? { color: o.color } : {}, o.left != null ? { left: o.left } : {});
+          o.color && S.COLORS[o.color] ? { color: o.color } : {}, o.left != null ? { left: o.left } : {}, o.hidden ? { hidden: true } : {});
         return null;
       }
       case 'eclat': case 'pouvoir': { const s = st.stars[id(args[0] || '')], v = num(str(args[1] || '')); if (!s || v == null) return 'éclat : ID valeur'; s.eclat = clamp(v, 1, 7); return null; }
@@ -109,7 +111,21 @@
         if (st.texts[k]) { delete st.texts[k]; return null; }
         return `retire : ${k} inconnu`;
       }
-      case 'vue': { const v = norm(str(args[0] || '')); st.view = /3d|relief|espace/.test(v) ? '3d' : 'carte'; return null; }
+      case 'vue': {
+        const v = norm(str(args[0] || '')); st.view = /3d|relief|espace/.test(v) ? '3d' : 'carte';
+        const rest = args.slice(1).map(x => norm(str(x))).join(' '), nm = rest.match(/(\d+(?:[.,]\d+)?)/), sec = nm ? num(nm[1]) : null;
+        if (ctx && (sec != null || /lent/.test(rest))) ctx.viewDur = sec != null ? clamp(sec, .3, 30) : 7;
+        return null;
+      }
+      case 'masque': case 'masquer': case 'cache': case 'cacher': case 'montre': case 'montrer': case 'revele': case 'reveler': {
+        const hide = /^(masq|cach)/.test(cmd), ids = args.map(id);
+        if (!ids.length) return `${cmd} : ID (ou « tout »)`;
+        const all = ids.length === 1 && /^(tout|tous|toutes)$/i.test(norm(ids[0]));
+        const list = all ? Object.keys(st.stars) : ids, bad = list.filter(k => !st.stars[k]);
+        list.forEach(k => { if (st.stars[k]) st.stars[k].hidden = hide; });
+        return bad.length ? `${cmd} : ${bad.join(', ')} inconnu(s)` : null;
+      }
+      case 'noms': { const v = norm(str(args[0] || 'visibles')); st.names = !/masq|cach|non|off|invis/.test(v); return null; }
       case 'rotation': case 'tourne': { const v = norm(str(args[0] || 'oui')); st.spin = !/non|stop|off|arret/.test(v); return null; }
       case 'focus': case 'regard': if (ctx) ctx.focus = args.map(id); return null;
       case 'vide': case 'efface-tout': { const keep = { title: st.title, subtitle: st.subtitle, axis: st.axis }; Object.assign(st, S.empty(), keep); return null; }
@@ -153,13 +169,13 @@
       const c = k === i ? ctx : {};
       sc.steps[k].cmds.forEach(x => S.exec(st, x.line, c));
     }
-    return { state: st, focus: ctx.focus || null };
+    return { state: st, focus: ctx.focus || null, viewDur: ctx.viewDur || null };
   };
 
   /* ---------- Écrire des commandes ---------- */
   const r1 = v => String(Math.round(v * 10) / 10).replace(/\.0$/, '');
   const q = s => `"${String(s).replace(/"/g, "'")}"`;
-  S.starCmd = s => `etoile ${s.id} ${q(s.name)} ${r1(s.x)} ${r1(s.y)} eclat ${r1(s.eclat)}${s.z ? ' hauteur ' + r1(s.z) : ''}${s.color !== 'or' ? ' couleur ' + s.color : ''}${s.left ? ' gauche' : ''}`;
+  S.starCmd = s => `etoile ${s.id} ${q(s.name)} ${r1(s.x)} ${r1(s.y)} eclat ${r1(s.eclat)}${s.z ? ' hauteur ' + r1(s.z) : ''}${s.color !== 'or' ? ' couleur ' + s.color : ''}${s.left ? ' gauche' : ''}${s.hidden ? ' masque' : ''}`;
   S.linkCmd = l => `${l.type} ${l.a}${l.type === 'influence' ? ' -> ' : ' '}${l.b}${l.force > 1 ? ' force ' + l.force : ''}`;
   S.cometCmd = c => `comete ${c.id} ${q(c.name)} ${r1(c.x)} ${r1(c.y)} angle ${r1(c.angle)}`;
   S.textCmd = t => `texte ${t.id} ${q(t.text)} ${r1(t.x)} ${r1(t.y)}`;
@@ -170,6 +186,7 @@
     if (a.title !== b.title) out.push(`titre ${b.title}`);
     if (a.subtitle !== b.subtitle) out.push(`sous-titre ${b.subtitle}`);
     if (a.axis !== b.axis) out.push(`axe ${b.axis}`);
+    if ((a.names !== false) !== (b.names !== false)) out.push(`noms ${b.names === false ? 'masques' : 'visibles'}`);
     Object.keys(a.stars).filter(k => !b.stars[k]).forEach(k => out.push(`retire ${k}`));
     Object.keys(a.comets).filter(k => !b.comets[k]).forEach(k => out.push(`retire ${k}`));
     Object.keys(a.texts).filter(k => !b.texts[k]).forEach(k => out.push(`retire ${k}`));
@@ -181,6 +198,7 @@
       if (o.x !== s.x || o.y !== s.y) out.push(`deplace ${s.id} ${r1(s.x)} ${r1(s.y)}`);
       if (o.eclat !== s.eclat) out.push(`eclat ${s.id} ${r1(s.eclat)}`);
       if (o.z !== s.z) out.push(`hauteur ${s.id} ${r1(s.z)}`);
+      if (!!o.hidden !== !!s.hidden) out.push(`${s.hidden ? 'masque' : 'montre'} ${s.id}`);
     });
     b.links.forEach(l => { const old = a.links.find(x => S.linkKey(x) === S.linkKey(l)); if (!old || old.force !== l.force) out.push(S.linkCmd(l)); });
     Object.values(b.comets).forEach(c => { const o = a.comets[c.id]; if (!o || JSON.stringify(o) !== JSON.stringify(c)) out.push(S.cometCmd(c)); });
@@ -303,6 +321,86 @@ vue relief
 rotation oui
 \`\`\`
 `;
+
+  S.TWIST = `# Les sources cachées
+> Vu du dessus, le vendeur et l'acheteur rayonnent. En relief, on découvre d'où vient vraiment la lumière.
+
+## 1. Face à face
+Le vendeur et l'acheteur se font face. Deux étoiles brillent sur la carte.
+
+*Question pour la salle : dans cette négociation, qui a le pouvoir ?*
+
+\`\`\`ciel
+titre Les sources cachées
+sous-titre Éclat de l'étoile : rayonnement · trait plein : relation · pointillé : influence
+axe à la table (en haut) ou en coulisses (en bas)
+etoile V "Le vendeur" 32 52 eclat 2.5 hauteur 45 gauche
+etoile VD "Sa direction" 32 52 eclat 7 hauteur -70 gauche masque
+etoile A "L'acheteur" 68 52 eclat 2.5 hauteur 45
+etoile DG "Le décideur" 68 52 eclat 7 hauteur -70 masque
+relation V A
+focus V A
+\`\`\`
+
+## 2. Leur rayonnement
+Autour de chacun, des proches sont sous influence : le juriste et la commerciale côté vendeur, le contrôleur et l'utilisatrice côté acheteur.
+
+On dirait bien que l'influence part du vendeur et de l'acheteur…
+
+*Laissez la salle décrire la carte avant de passer à la suite.*
+
+\`\`\`ciel
+etoile VJ "Le juriste" 18 35 eclat 2 hauteur 10 gauche
+etoile VC "La commerciale" 20 72 eclat 2 hauteur 20 gauche
+etoile CG "Le contrôleur" 82 35 eclat 2 hauteur 10
+etoile UF "L'utilisatrice" 80 72 eclat 2 hauteur 20
+influence VD -> VJ
+influence VD -> VC
+influence DG -> CG
+influence DG -> UF
+\`\`\`
+
+## 3. Et si la carte n'était pas plate ?
+La carte bascule lentement. Regardez **sous** le vendeur et **sous** l'acheteur.
+
+*Que voit-on ? Qui sont ces deux points ? Laissez chercher.*
+
+\`\`\`ciel
+vue relief lente 8
+\`\`\`
+
+## 4. Sous le vendeur : sa direction
+La lumière ne venait pas du vendeur. Elle venait de **sa direction**, en coulisses : c'est elle qui fixe ses marges et qui influence son entourage.
+
+\`\`\`ciel
+montre VD
+relation V VD
+focus VD
+\`\`\`
+
+## 5. Sous l'acheteur : le décideur
+Même chose en face : l'acheteur porte la parole, mais **le décideur** ne vient pas à la table. C'est lui qui rayonne sur le contrôleur et sur l'utilisatrice.
+
+\`\`\`ciel
+montre DG
+relation A DG
+focus DG
+\`\`\`
+
+## 6. Ce qu'on retient
+- **Celui qui parle n'est pas toujours celui qui rayonne.** Vu de la table, la carte est plate : on confond la voix et la source.
+- Avant de négocier, cherchez la source : **qui décide ?** qui fixe les marges ? qui peut dire non après la réunion ?
+- Dans Nego Manga, c'est le jeton **« Qui décide ? »**.
+
+\`\`\`ciel
+rotation oui
+\`\`\`
+`;
+
+  S.EXAMPLES = [
+    { id: 'qui-decide', title: 'Qui décide vraiment ?', desc: "la vente d'un logiciel : 6 étapes, avec le relief à la fin", md: S.EXAMPLE },
+    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, le vendeur et l\'acheteur rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST }
+  ];
 
   S.EMPTY_MD = `# Nouvelle carte\n\n## 1. Première étape\nCommentaire de l'étape.\n\n\`\`\`ciel\netoile A "Partie A" 30 50 eclat 4\netoile B "Partie B" 70 50 eclat 4\nrelation A B\n\`\`\`\n`;
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="statut" content="proposé">
 <title>Constellation Lab · la carte du ciel des parties prenantes</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="libre">
 <header id="bar">
@@ -20,7 +20,7 @@
     <button id="spin" title="Faire tourner la carte en relief (touche R)">⟳</button>
   </nav>
   <div class="spacer"></div>
-  <button data-act="open" title="Ouvrir un scénario (.md), ou en déposer un sur la page">📂 Ouvrir</button>
+  <button data-act="lib" title="Les scénarios fournis et les vôtres ; ouvrir un fichier .md (ou le déposer sur la page)">📚 Bibliothèque</button>
   <button data-act="export" title="Exporter le scénario ou une image">💾 Exporter</button>
   <button data-act="help" title="Aide">❓</button>
 </header>
@@ -47,6 +47,7 @@
       <span id="stepno">1 / 1</span>
       <button data-act="next" title="Étape suivante (→ ou Espace)">▶</button>
       <button data-act="play" id="playbtn" title="Lecture continue">⏵ Lecture</button>
+      <button data-act="names" id="namesbtn" title="Révéler ou masquer les noms cachés (N)">👁 Noms</button>
       <button data-act="full" title="Plein écran (F)">⛶</button>
     </div>
   </div>
@@ -56,8 +57,8 @@
 <div id="modal" hidden><div class="box"><button class="close" data-act="close" title="Fermer (Échap)">✕</button><div class="content"></div></div></div>
 <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
 <div id="toast" hidden></div>
-<script src="js/scenario.js?v=7"></script>
-<script src="js/sky.js?v=7"></script>
-<script src="js/app.js?v=7"></script>
+<script src="js/scenario.js?v=13"></script>
+<script src="js/sky.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

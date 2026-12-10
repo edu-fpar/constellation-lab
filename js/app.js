@@ -3,7 +3,9 @@
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const KEY = 'constellation-lab-v1';
+  const KEY = 'constellation-lab-v1', LIB = 'constellation-lab-bibliotheque';
+  const myLib = () => { try { return JSON.parse(localStorage.getItem(LIB) || '[]'); } catch (e) { return []; } };
+  const saveLib = l => { try { localStorage.setItem(LIB, JSON.stringify(l)); } catch (e) { toast('⚠ Bibliothèque pleine : exportez des scénarios en .md.'); } };
 
   const sky = new Sky($('#sky'));
   const App = { mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
@@ -64,7 +66,8 @@
   const cv = $('#sky'); let drag = null;
   const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return; const p = local(e), hit = sky.pick(p.x, p.y), libre = App.mode === 'libre';
+    if (e.button !== 0) return; const libre = App.mode === 'libre', p = local(e), hit = sky.pick(p.x, p.y, libre && App.tool === 'select');
+    if (hit && hit.stacked > 1 && libre && sky.view !== '3d') hint('Étoiles superposées : cliquez encore pour passer à l\'autre', 3000);
     cv.setPointerCapture(e.pointerId);
     if (sky.view === '3d') {
       if (libre && hit && hit.kind === 'star' && App.tool === 'select') { select(hit); drag = { kind: 'height', id: hit.id, y0: p.y, z0: App.state.stars[hit.id].z, moved: false }; App.undo.push(Scen.clone(App.state)); App.redo = []; return; }
@@ -140,6 +143,7 @@
         ${rng('z', `Hauteur (${esc(st.axis)})`, o.z, -100, 100, 1)}
         <label class="f">Couleur</label><select data-f="color">${Object.keys(Scen.COLORS).map(c => `<option value="${c}"${o.color === c ? ' selected' : ''}>${Scen.COLOR_NAMES[c]}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" data-f="left"${o.left ? ' checked' : ''}> Nom à gauche de l'étoile</label>
+        <label class="chk"><input type="checkbox" data-f="hidden"${o.hidden ? ' checked' : ''}> Nom masqué, à faire deviner <small class="mute">(révélé par « montre » ou la touche N)</small></label>
         <div class="row"><button data-act="link-from">🔗 Relier à…</button><button class="danger" data-act="del">🗑 Supprimer</button></div>
         <p class="mute">Liens : ${st.links.filter(l => l.a === o.id || l.b === o.id).map(l => esc((st.stars[l.a === o.id ? l.b : l.a] || {}).name) + ` <small>(${l.type})</small>`).join(', ') || 'aucun'}</p>`;
     } else if (s && s.kind === 'link') {
@@ -161,7 +165,8 @@
         <label class="f">Titre</label><input type="text" data-f="title" value="${esc(st.title)}">
         <label class="f">Légende</label><input type="text" data-f="subtitle" value="${esc(st.subtitle)}">
         <label class="f">La hauteur signifie… <small>(visible en relief)</small></label><input type="text" data-f="axis" value="${esc(st.axis)}">
-        <div class="sec"><h2>Étoiles</h2><ul class="list">${Object.values(st.stars).map(o => `<li data-sel="star:${esc(o.id)}"><span class="dot" style="background:${Scen.COLORS[o.color]};box-shadow:0 0 ${2 + o.eclat * 1.5}px ${Scen.COLORS[o.color]}"></span>${esc(o.name)}<span class="mute" style="margin-left:auto">éclat ${o.eclat} · h ${o.z}</span></li>`).join('') || '<li class="mute">Aucune : outil ✦, ou double-clic sur la carte.</li>'}</ul></div>`;
+        <label class="chk"><input type="checkbox" data-f="names"${st.names !== false ? ' checked' : ''}> Afficher les noms des étoiles</label>
+        <div class="sec"><h2>Étoiles</h2><ul class="list">${Object.values(st.stars).map(o => `<li data-sel="star:${esc(o.id)}"><span class="dot" style="background:${Scen.COLORS[o.color]};box-shadow:0 0 ${2 + o.eclat * 1.5}px ${Scen.COLORS[o.color]}"></span>${esc(o.name)}${o.hidden ? ' <small class="mute">· masqué</small>' : ''}<span class="mute" style="margin-left:auto">éclat ${o.eclat} · h ${o.z}</span></li>`).join('') || '<li class="mute">Aucune : outil ✦, ou double-clic sur la carte.</li>'}</ul></div>`;
     }
     h += `<div class="sec"><h2>🎬 Rejouer</h2>
       <p class="mute">Composez la carte, puis photographiez chaque moment : le mode cinéma rejouera ces étapes, avec un commentaire pour chacune.</p>
@@ -218,7 +223,7 @@
       ${sc.errors.length ? `<p class="mute" style="color:var(--coral)">⚠ ${sc.errors.length} ligne(s) non comprise(s) : ${esc(sc.errors.slice(0, 3).join(' · '))}</p>` : ''}
       <div class="sec"><h2>Étapes</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || 'Étape ' + (i + 1))}</li>`).join('')}</ul></div>
       <div class="sec"><div class="row"><button data-act="edit-md">📝 Modifier le scénario</button><button data-act="to-libre" title="Reprendre la carte de cette étape en mode libre">✏️ Reprendre en libre</button></div>
-      <div class="row"><button data-act="lib">📚 Exemple et scénarios</button></div></div>`;
+      <div class="row"><button data-act="lib">📚 Bibliothèque</button><button data-act="lib-keep">💾 Garder dans ma bibliothèque</button></div></div>`;
     $('#stepno').textContent = `${App.step + 1} / ${sc.steps.length}`;
   }
   function loadScenario(md, step) {
@@ -231,13 +236,13 @@
     const sc = App.sc; if (!sc) return; i = Math.max(0, Math.min(sc.steps.length - 1, i));
     const fwd = i === App.step + 1; App.step = i;
     const r = Scen.stateAt(sc, i);
-    sky.setState(r.state, { stagger: fwd, focus: r.focus, instant: !!instant });
+    sky.setState(r.state, { stagger: fwd, focus: r.focus, instant: !!instant, viewDur: fwd ? r.viewDur : null });
     syncViewButtons(); renderCinema(); save();
   }
   function setMode(m) {
     stopPlay(); App.mode = m; document.body.classList.toggle('cinema', m === 'cinema'); document.body.classList.toggle('libre', m === 'libre');
     $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    sky.pending = null; sky.sel = null; sky.focus = null; sky.padL = m === 'libre' ? 70 : 14; hint('');
+    sky.pending = null; sky.sel = null; sky.focus = null; sky.padL = m === 'libre' ? 70 : 14; sky.editing = m === 'libre'; hint('');
     if (m === 'cinema') {
       if (!App.sc) loadScenario(App.md, App.step);
       sky.disp = { stars: {}, links: {}, comets: {}, texts: {} };
@@ -281,11 +286,21 @@
       <div class="row"><button class="primary" data-act="md-apply">▶ Appliquer et rejouer</button><button data-act="md-copy">📋 Copier</button></div>`);
   }
   function openLibrary() {
-    modal(`<h2>📚 Scénarios</h2><div class="cards">
-      <button data-act="lib-example"><b>Qui décide vraiment ?</b><span>la vente d'un logiciel : 6 étapes, avec le relief à la fin</span></button>
-      <button data-act="open"><b>📂 Ouvrir un fichier</b><span>un scénario .md enregistré</span></button>
-      <button data-act="lib-blank"><b>✦ Scénario vide</b><span>un modèle à compléter</span></button>
-    </div>`);
+    const mine = myLib();
+    modal(`<h2>📚 Bibliothèque</h2><h3>Scénarios fournis</h3><div class="cards">${Scen.EXAMPLES.map(x => `<button data-act="lib-open" data-id="${x.id}"><b>${esc(x.title)}</b><span>${esc(x.desc)}</span></button>`).join('')}</div>
+      <h3>Mes scénarios</h3>${mine.length ? `<ul class="list">${mine.map((m, i) => `<li data-act="lib-mine" data-i="${i}"><span class="n">${i + 1}</span>${esc(m.title)}<span class="mute" style="margin-left:auto">${esc(m.date)}</span><button class="x" data-act="lib-del" data-i="${i}" title="Retirer de ma bibliothèque">✕</button></li>`).join('')}</ul>` : '<p class="mute">Aucun pour l\'instant. En mode cinéma, « 💾 Garder dans ma bibliothèque » y range le scénario affiché (gardé dans ce navigateur).</p>'}
+      <div class="row"><button data-act="lib-keep">💾 Garder le scénario actuel</button><button data-act="open">📂 Ouvrir un fichier</button><button data-act="lib-blank">✦ Scénario vide</button></div>`);
+  }
+  function keepInLibrary() {
+    const title = (App.sc ? App.sc.title : Scen.parse(App.md).title) || 'Sans titre', l = myLib(), i = l.findIndex(x => x.title === title);
+    if (i >= 0 && !confirm(`« ${title} » est déjà dans votre bibliothèque. Le remplacer ?`)) return;
+    const e = { title, md: App.md, date: new Date().toLocaleDateString('fr-FR') };
+    if (i >= 0) l[i] = e; else l.push(e);
+    saveLib(l); toast(`💾 « ${esc(title)} » est dans votre bibliothèque`); if (!$('#modal').hidden) openLibrary();
+  }
+  function toggleNames() {
+    sky.revealAll = !sky.revealAll; const b = $('#namesbtn'); if (b) b.classList.toggle('on', sky.revealAll);
+    hint(sky.revealAll ? 'Noms cachés révélés (N pour les masquer)' : 'Noms cachés de nouveau masqués', 2500);
   }
   function openHelp() {
     modal(`<h2>❓ Constellation Lab</h2>
@@ -297,7 +312,9 @@
       <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
       <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
       <h3>🎬 Mode cinéma</h3>
-      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation.</p>
+      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés.</p>
+      <h3>Faire deviner</h3>
+      <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans 📚 Bibliothèque.</p>
       <h3>Format d'un scénario</h3>
 <pre># Titre du scénario
 &gt; Une phrase de description.
@@ -316,7 +333,7 @@ comete NV "le nouvel entrant" 49 20 angle -28
 focus V
 \`\`\`</pre>
       <p>Positions en % de la carte (x de gauche à droite, y de haut en bas). <strong>Éclat</strong> de 1 à 7 ; <strong>hauteur</strong> de −100 à 100 ; couleur <code>or</code>, <code>bleu</code> ou <code>rouge</code>.<br>
-      Autres commandes : <code>eclat ID n</code> · <code>hauteur ID n</code> · <code>deplace ID x y</code> · <code>coupe A B</code> · <code>retire ID</code> · <code>titre …</code> · <code>sous-titre …</code> · <code>axe …</code> (ce que signifie la hauteur) · <code>vue relief</code> / <code>vue carte</code> · <code>rotation oui</code> / <code>non</code>. Les étapes s'additionnent ; <code>focus</code> ne vaut que pour son étape.</p>
+      Autres commandes : <code>eclat ID n</code> · <code>hauteur ID n</code> · <code>deplace ID x y</code> · <code>coupe A B</code> · <code>retire ID</code> · <code>titre …</code> · <code>sous-titre …</code> · <code>axe …</code> (ce que signifie la hauteur) · <code>vue relief</code> / <code>vue carte</code> (<code>vue relief lente 8</code> : bascule en 8 secondes) · <code>masque ID</code> / <code>montre ID</code> (ou <code>tout</code>) · <code>noms masques</code> / <code>noms visibles</code> · <code>rotation oui</code> / <code>non</code>. Les étapes s'additionnent ; <code>focus</code> ne vaut que pour son étape.</p>
       <p class="mute">Tout reste dans ce navigateur : rien n'est envoyé nulle part.</p>`);
   }
 
@@ -362,6 +379,11 @@ focus V
       case 'md-apply': { const md = $('#mdedit').value; if (loadScenario(md, App.step)) { closeModal(); if (App.mode !== 'cinema') setMode('cinema'); else { sky.disp = { stars: {}, links: {}, comets: {}, texts: {} }; goStep(App.step); } } return; }
       case 'md-copy': navigator.clipboard.writeText($('#mdedit').value).then(() => toast('📋 Copié')); return;
       case 'lib-example': closeModal(); return startReplay(Scen.EXAMPLE);
+      case 'lib-open': { const x = Scen.EXAMPLES.find(y => y.id === b.dataset.id); closeModal(); return x && startReplay(x.md); }
+      case 'lib-mine': { const x = myLib()[+b.dataset.i]; closeModal(); return x && startReplay(x.md); }
+      case 'lib-del': { const l = myLib(), x = l[+b.dataset.i]; if (x && confirm(`Retirer « ${x.title} » de votre bibliothèque ?`)) { l.splice(+b.dataset.i, 1); saveLib(l); } return openLibrary(); }
+      case 'lib-keep': return keepInLibrary();
+      case 'names': return toggleNames();
       case 'lib-blank': closeModal(); App.md = Scen.EMPTY_MD; App.sc = null; if (loadScenario(Scen.EMPTY_MD, 0)) { setMode('cinema'); openEditor(); } return;
       case 'x-png': { const c = sky.png(1920, 1200); c.toBlob(bl => download(slug(sky.target && sky.target.title) + (sky.view === '3d' ? '-relief' : '') + '.png', URL.createObjectURL(bl))); return closeModal(); }
       case 'x-md-build': download(slug(st.title) + '.md', Scen.buildReplay(st), 'text/markdown'); return closeModal();
@@ -390,6 +412,7 @@ focus V
     if (k === 'v') return setView(sky.view === '3d' ? 'carte' : '3d');
     if (k === 'r') return setView('3d', !sky.spin);
     if (k === 'f') return toggleFull();
+    if (k === 'n') return toggleNames();
     if (App.mode === 'cinema') {
       if (k === 'arrowright' || k === ' ' || k === 'pagedown') { e.preventDefault(); stopPlay(); goStep(App.step + 1); }
       else if (k === 'arrowleft' || k === 'pageup') { e.preventDefault(); stopPlay(); goStep(App.step - 1); }
@@ -411,8 +434,10 @@ focus V
   /* ---------- Démarrage ---------- */
   const saved = load();
   const qs = new URLSearchParams(location.search);
-  setTool('select'); hint(''); sky.padL = 70;
-  if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.EXAMPLE : App.md, 0); setMode('cinema'); }
+  setTool('select'); hint(''); sky.padL = 70; sky.editing = true;
+  const ex = Scen.EXAMPLES.find(x => x.id === qs.get('scenario'));
+  if (ex) { loadScenario(ex.md, 0); setMode('cinema'); }
+  else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.EXAMPLE : App.md, 0); setMode('cinema'); }
   else if (saved && saved.mode === 'cinema') { loadScenario(App.md, saved.step || 0); setMode('cinema'); }
   else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); }
 })();

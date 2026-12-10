@@ -47,18 +47,28 @@
     opts = opts || {}; const now = performance.now(), d = this.disp; let order = 0;
     const step = opts.stagger ? 380 : 0, born = () => now + (opts.instant ? 0 : order++ * step);
     this.target = st; this.focus = opts.focus || null;
-    Object.values(st.stars).forEach(s => { if (!d.stars[s.id]) d.stars[s.id] = { x: s.x, y: s.y, z: opts.instant ? s.z : 0, eclat: opts.instant ? s.eclat : 0, alpha: opts.instant ? 1 : 0, t0: born() }; });
+    Object.values(st.stars).forEach(s => { if (!d.stars[s.id]) d.stars[s.id] = { x: s.x, y: s.y, z: opts.instant ? s.z : 0, eclat: opts.instant ? s.eclat : 0, alpha: opts.instant ? 1 : 0, la: this.labelTarget(s), t0: born() }; });
     st.links.forEach(l => { const k = Scen.linkKey(l); if (!d.links[k]) d.links[k] = { prog: opts.instant ? 1 : 0, alpha: 1, t0: born() }; });
     Object.values(st.comets).forEach(c => { if (!d.comets[c.id]) d.comets[c.id] = { x: c.x, y: c.y, angle: c.angle, alpha: opts.instant ? 1 : 0, t0: born() }; });
     Object.values(st.texts).forEach(t => { if (!d.texts[t.id]) d.texts[t.id] = { x: t.x, y: t.y, alpha: opts.instant ? 1 : 0, t0: born() }; });
-    if (opts.view !== false) this.setView(st.view, st.spin);
+    if (opts.view !== false) this.setView(st.view, st.spin, opts.viewDur);
   };
 
-  Sky.prototype.setView = function (view, spin) {
-    const c = this.camT;
-    if (view === '3d') { if (c.m < .5) { c.yaw = this.cam.yaw - .55; } c.elev = .42; c.m = 1; c.zoom = .9; }
-    else { c.yaw = Math.round(this.cam.yaw / TAU) * TAU; c.elev = Math.PI / 2; c.m = 0; c.zoom = 1; }
-    this.view = view; this.spin = !!spin && view === '3d';
+  /** Opacité visée pour le nom d'une étoile : masqué (à faire deviner), sauf si l'enseignant révèle tout (touche N). */
+  Sky.prototype.labelTarget = function (s) {
+    const hide = (s.hidden || (this.target && this.target.names === false)) && !this.revealAll;
+    return hide ? (this.editing ? .35 : 0) : 1;
+  };
+
+  /** Carte à plat ou relief. dur : durée de la bascule en secondes (lente pour un effet de révélation). */
+  Sky.prototype.setView = function (view, spin, dur) {
+    const c = this.camT, cam = this.cam;
+    this.spin = !!spin && view === '3d';
+    if (view === this.view && !dur) return;
+    if (view === '3d') { const was3d = this.view === '3d' && cam.m > .5; c.yaw = was3d ? cam.yaw : cam.yaw - .55; c.elev = was3d ? cam.elev : .42; c.m = 1; if (!was3d) c.zoom = .9; }
+    else { c.yaw = Math.round(cam.yaw / TAU) * TAU; c.elev = Math.PI / 2; c.m = 0; c.zoom = 1; }
+    this.view = view;
+    this.tw = { from: { yaw: cam.yaw, elev: cam.elev, m: cam.m }, to: { yaw: c.yaw, elev: c.elev, m: c.m }, t0: performance.now(), dur: (dur || 1.6) * 1000 };
   };
 
   Sky.prototype.loop = function (now) {
@@ -68,18 +78,19 @@
   };
 
   Sky.prototype.update = function (dt, now) {
-    const c = this.cam, T = this.camT, k = 1 - Math.exp(-dt * 3.2);
-    if (this.spin && !this.dragging) { T.yaw += dt * .16; }
-    c.yaw = lerp(c.yaw, T.yaw, k); c.elev = lerp(c.elev, T.elev, k); c.m = lerp(c.m, T.m, k); c.zoom = lerp(c.zoom, T.zoom, k);
-    if (this.dragging) { c.yaw = T.yaw; c.elev = T.elev; }
-    if (Math.abs(c.m - T.m) < .004) c.m = T.m;
-    if (Math.abs(c.elev - T.elev) < .002) c.elev = T.elev;
-    if (Math.abs(c.yaw - T.yaw) < .002) c.yaw = T.yaw;
+    const c = this.cam, T = this.camT;
+    if (this.dragging) { this.tw = null; c.yaw = T.yaw; c.elev = T.elev; }
+    else if (this.tw) { // bascule : courbe douce, durée fixe
+      const p = Math.min(1, (now - this.tw.t0) / this.tw.dur), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      ['yaw', 'elev', 'm'].forEach(k => { c[k] = lerp(this.tw.from[k], this.tw.to[k], e); });
+      if (p >= 1) this.tw = null;
+    } else if (this.spin) { c.yaw += dt * .16; T.yaw = c.yaw; }
+    c.zoom = lerp(c.zoom, T.zoom, 1 - Math.exp(-dt * 5));
     const st = this.target; if (!st) return;
     const d = this.disp, f = 1 - Math.exp(-dt * 5.5), fa = 1 - Math.exp(-dt * 4);
     for (const id in d.stars) {
       const o = d.stars[id], s = st.stars[id]; if (now < o.t0) continue;
-      if (s) { o.x = lerp(o.x, s.x, f); o.y = lerp(o.y, s.y, f); o.z = lerp(o.z, s.z, f * .8); o.eclat = lerp(o.eclat, s.eclat, f); o.alpha = lerp(o.alpha, 1, fa); }
+      if (s) { o.x = lerp(o.x, s.x, f); o.y = lerp(o.y, s.y, f); o.z = lerp(o.z, s.z, f * .8); o.eclat = lerp(o.eclat, s.eclat, f); o.alpha = lerp(o.alpha, 1, fa); o.la = lerp(o.la == null ? 1 : o.la, this.labelTarget(s), 1 - Math.exp(-dt * 2.5)); }
       else { o.alpha = lerp(o.alpha, 0, fa * 1.5); o.eclat = lerp(o.eclat, 0, f); if (o.alpha < .01) delete d.stars[id]; }
     }
     const live = new Set(st.links.map(Scen.linkKey));
@@ -161,7 +172,10 @@
       ctx.globalAlpha = .5 * m; ctx.lineWidth = 1 * base; ctx.setLineDash([3 * base, 4 * base]); ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.moveTo(a2.x - 5 * base, a2.y + 9 * base); ctx.lineTo(a2.x, a2.y); ctx.lineTo(a2.x + 5 * base, a2.y + 9 * base); ctx.stroke();
       ctx.globalAlpha = .85 * m; ctx.fillStyle = GOLD; ctx.font = `italic ${13 * base}px Georgia, serif`; ctx.textAlign = 'center';
-      ctx.textAlign = 'left'; ctx.fillText(st.axis, a2.x + 9 * base, a2.y + 4 * base);
+      ctx.textAlign = 'left';
+      const parts = String(st.axis).split(/\s+ou\s+/).map(t => t.replace(/\s*\((en )?(haut|bas)\)\s*/g, '').trim());
+      if (parts.length === 2) { ctx.fillText('↑ ' + parts[0], a2.x + 9 * base, a2.y + 4 * base); ctx.fillText('↓ ' + parts[1], a1.x + 9 * base, a1.y + 4 * base); }
+      else ctx.fillText(st.axis, a2.x + 9 * base, a2.y + 4 * base);
     }
     ctx.restore();
     if (!st) return;
@@ -230,16 +244,23 @@
       if (this.sel && this.sel.kind === 'star' && this.sel.id === id) { ctx.strokeStyle = '#fff'; ctx.globalAlpha = .9; ctx.lineWidth = 1 * base; ctx.setLineDash([3 * base, 3 * base]); ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(10 * base, r * 3), 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
       if (this.pending && this.pending.from === id) { ctx.strokeStyle = GOLD; ctx.globalAlpha = .9; ctx.lineWidth = 1.5 * base; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(10 * base, r * 3), 0, TAU); ctx.stroke(); }
       ctx.restore();
-      labels.push({ id, p, s, al, r });
+      labels.push({ id, p, s, al: al * (o.la == null ? 1 : o.la), r });
       this.hit.stars.push({ id, x: p.x, y: p.y, r: Math.max(12 * base, r * 2.5), depth: p.depth });
     }
     // Étiquettes
     ctx.save(); ctx.fillStyle = GOLD; ctx.textBaseline = 'middle';
     const fs = 13 * base; ctx.font = `${fs}px Georgia, serif`; try { ctx.letterSpacing = `${1.5 * base}px`; } catch (e) { }
     for (const L of labels) {
+      if (L.al < .01) continue;
       ctx.globalAlpha = L.al; ctx.textAlign = L.s.left ? 'right' : 'left';
-      const off = Math.max(10 * base, L.r * 1.8 + 4 * base);
-      ctx.fillText(String(L.s.name).toLocaleUpperCase('fr'), L.p.x + (L.s.left ? -off : off), L.p.y + (L.s.eclat > 4.6 ? -fs * .9 : 0));
+      // Une étoile superposée (même point à l'écran) peut porter des aigrettes : le nom se décale comme pour elle.
+      let r = L.r, flare = L.s.eclat > 4.6, row = 0;
+      for (const M of labels) if (M !== L && Math.hypot(M.p.x - L.p.x, M.p.y - L.p.y) < 6 * base) {
+        r = Math.max(r, M.r); flare = flare || M.s.eclat > 4.6;
+        if (labels.indexOf(M) > labels.indexOf(L) && M.al > .01 && !!M.s.left === !!L.s.left) row++; // noms empilés
+      }
+      const off = Math.max(10 * base, r * 1.8 + 4 * base);
+      ctx.fillText(String(L.s.name).toLocaleUpperCase('fr'), L.p.x + (L.s.left ? -off : off), L.p.y + (flare ? -fs * .9 : 0) - row * fs * 1.35);
     }
     ctx.restore();
     // Comètes
@@ -282,10 +303,12 @@
   };
 
   /** Élément sous le pointeur : étoile, comète, texte, puis lien. */
-  Sky.prototype.pick = function (x, y) {
-    let best = null, bd = 1e9;
-    this.hit.stars.forEach(h => { const dd = Math.hypot(h.x - x, h.y - y); if (dd < h.r && dd < bd) { bd = dd; best = { kind: 'star', id: h.id }; } });
-    if (best) return best;
+  Sky.prototype.pick = function (x, y, cycle) {
+    const near = this.hit.stars.map(h => ({ h, d: Math.hypot(h.x - x, h.y - y) })).filter(o => o.d < o.h.r).sort((a, b) => a.d - b.d || a.h.depth - b.h.depth);
+    if (near.length) {
+      const top = near.filter(o => o.d - near[0].d < 4), cur = cycle && this.sel && this.sel.kind === 'star' ? top.findIndex(o => o.h.id === this.sel.id) : -1;
+      return { kind: 'star', id: top[(cur + 1) % top.length].h.id, stacked: top.length };
+    }
     for (const h of this.hit.comets) if (Math.hypot(h.x - x, h.y - y) < h.r) return { kind: 'comet', id: h.id };
     for (const h of this.hit.texts) if (x >= h.x - 4 && x <= h.x + h.w + 4 && y >= h.y - h.h / 2 - 4 && y <= h.y + h.h / 2 + 2) return { kind: 'text', id: h.id };
     for (const h of this.hit.links) {

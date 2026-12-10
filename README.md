@@ -16,7 +16,7 @@ Statut : **prototype, en français seulement.**
 
 Ouvrir `index.html` dans un navigateur : en double-cliquant, ou servi par UwAmp (`http://localhost/edu-fpar/constellation-lab/`). Il n'y a aucune dépendance, aucune installation, et rien n'est envoyé nulle part. La carte est gardée dans le navigateur.
 
-`index.html?cinema&exemple` ouvre directement l'exemple en mode cinéma.
+`index.html?scenario=qui-decide` ou `index.html?scenario=sources-cachees` ouvre directement un scénario fourni, en mode cinéma.
 
 ## Deux modes
 
@@ -28,6 +28,22 @@ Il y a trois façons d'obtenir un scénario :
 1. **📸 Ajouter l'état actuel comme étape**, en mode libre : chaque photo de la carte devient une étape.
 2. **🎬 Rejouer la construction** : une étape par étoile, dans l'ordre où elles ont été placées, puis le relief.
 3. **Écrire ou modifier le scénario à la main** (📝) : c'est un fichier markdown, que l'on peut aussi faire écrire par une IA.
+
+## La bibliothèque
+
+**📚 Bibliothèque** regroupe :
+
+- les **scénarios fournis** :
+  - **Qui décide vraiment ?** : la vente d'un logiciel, avec le relief à la fin.
+  - **Les sources cachées** : vu du dessus, le vendeur et l'acheteur semblent rayonner. La carte bascule lentement, et l'on découvre sous chacun d'eux la vraie source de la lumière, sa direction et le décideur. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché.
+- **vos scénarios** : « 💾 Garder dans ma bibliothèque », en mode cinéma. Ils restent dans ce navigateur ; pour les transmettre, exportez-les en `.md`.
+
+## Faire deviner
+
+- **Masquer un nom** : en mode libre, cochez « Nom masqué » sur l'étoile ; dans un scénario, écrivez `masque`. L'étoile brille, mais son nom n'apparaît pas. En mode libre, il reste visible en estompé pour l'enseignant.
+- **Révéler un nom** : une étape suivante le dévoile avec `montre ID`, en fondu. À tout moment, la touche **N** (ou 👁) révèle ou masque tous les noms cachés.
+- **Superposer deux étoiles** : il suffit de leur donner la même position et des hauteurs différentes. Vues du dessus, elles se confondent ; en relief, elles se séparent. En mode libre, un second clic sur le même point sélectionne l'étoile du dessous.
+- **Bascule lente** : `vue relief lente 8` fait basculer la carte en 8 secondes.
 
 ## Format d'un scénario
 
@@ -55,7 +71,7 @@ focus V
 - **Hauteur** : de −100 à 100.
 - **Couleurs** : `or`, `bleu` ou `rouge`.
 
-Autres commandes : `eclat ID n`, `hauteur ID n`, `deplace ID x y`, `coupe A B`, `retire ID`, `titre …`, `sous-titre …`, `axe …` (ce que signifie la hauteur), `vue relief` ou `vue carte`, `rotation oui` ou `non`.
+Autres commandes : `masque ID` et `montre ID` (ou `tout`), `noms masques` et `noms visibles`, `vue relief lente 8`, `eclat ID n`, `hauteur ID n`, `deplace ID x y`, `coupe A B`, `retire ID`, `titre …`, `sous-titre …`, `axe …` (ce que signifie la hauteur), `vue relief` ou `vue carte`, `rotation oui` ou `non`.
 
 Les étapes s'additionnent : chaque étape repart de la carte laissée par la précédente. `focus` ne vaut que pour son étape.
 
