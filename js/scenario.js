@@ -375,7 +375,7 @@ La lumière ne venait pas du vendeur. Elle venait de **sa direction**, en coulis
 \`\`\`ciel
 montre VD
 relation V VD
-focus VD
+focus VD V
 \`\`\`
 
 ## 5. Sous l'acheteur : le décideur
@@ -384,7 +384,7 @@ Même chose en face : l'acheteur porte la parole, mais **le décideur** ne vient
 \`\`\`ciel
 montre DG
 relation A DG
-focus DG
+focus DG A
 \`\`\`
 
 ## 6. Ce qu'on retient
