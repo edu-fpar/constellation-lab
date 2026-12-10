@@ -401,8 +401,8 @@
 Commentaire en **markdown**.
 
 \`\`\`ciel
-etoile V "Le vendeur" 26 55 eclat 4 hauteur 55
-etoile A "L'acheteur" 72 60 eclat 3 couleur bleu gauche
+etoile V "Vendeur·euse" 26 55 eclat 4 hauteur 55
+etoile A "Acheteur·euse" 72 60 eclat 3 couleur bleu gauche
 relation V A
 influence V -> A force 2
 tension V A

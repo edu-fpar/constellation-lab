@@ -52,7 +52,7 @@ Il y a trois façons d'obtenir un scénario :
 
 - les **scénarios fournis** :
   - **Qui décide vraiment ?** : la vente d'un logiciel, avec le relief à la fin.
-  - **Les sources cachées** : vu du dessus, le vendeur et l'acheteur semblent rayonner. La carte bascule lentement, et l'on découvre sous chacun d'eux la vraie source de la lumière, sa direction et le décideur. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché.
+  - **Les sources cachées** : vu du dessus, vendeur·euse et acheteur·euse semblent rayonner. La carte bascule lentement, et l'on découvre sous chaque étoile la vraie source de la lumière : la direction côté vente, la personne qui décide côté achat. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché.
 - **vos scénarios** : « 💾 Garder dans ma bibliothèque », en mode cinéma. Ils restent dans ce navigateur ; pour les transmettre, exportez-les en `.md`.
 
 ## Faire deviner
@@ -68,11 +68,11 @@ Il y a trois façons d'obtenir un scénario :
 # Qui décide vraiment ?
 > Une phrase de description.
 
-## 1. Le camp du vendeur
+## 1. Côté vente
 Commentaire de l'étape, en **markdown**.
 
 ```ciel
-etoile V "Le vendeur" 26 55 eclat 4 hauteur 55
+etoile V "Vendeur·euse" 26 55 eclat 4 hauteur 55
 etoile VD "Sa direction" 31 33 eclat 5 couleur bleu gauche
 relation V VD
 influence VD -> DG force 2

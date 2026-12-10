@@ -248,50 +248,50 @@
   S.EXAMPLE = `# Qui décide vraiment ?
 > Vente d'un logiciel à une entreprise : la carte des parties prenantes, des deux côtés de la table.
 
-## 1. Le camp du vendeur
-Le vendeur ne négocie jamais seul. **Sa direction** fixe les limites, **le juriste** relit le contrat, **le commercial** connaît le client.
+## 1. Côté vente
+On ne vend jamais seul·e. **Sa direction** fixe les limites, **le ou la juriste** relit le contrat, **l'équipe commerciale** connaît le client.
 
 \`\`\`ciel
 titre Carte des parties prenantes
-etoile V "Le vendeur" 26 55 eclat 4 hauteur 55
+etoile V "Vendeur·euse" 26 55 eclat 4 hauteur 55
 etoile VD "Sa direction" 31.3 33.3 eclat 5 hauteur 15
-etoile VJ "Le juriste" 19.8 41.7 eclat 2 hauteur -35 gauche
-etoile VC "Le commercial" 22.9 70 eclat 2 hauteur 85
+etoile VJ "Juriste" 19.8 41.7 eclat 2 hauteur -35 gauche
+etoile VC "Commercial·e" 22.9 70 eclat 2 hauteur 85
 relation V VD
 relation V VJ
 relation V VC
 relation VD VJ
-texte CV "Constellation du Vendeur" 17 78
+texte CV "Constellation de la vente" 17 78
 focus V
 \`\`\`
 
-## 2. En face, l'acheteur
-L'acheteur est celui qu'on voit. Mais derrière lui, **le contrôleur de gestion** surveille le budget, et **l'utilisateur** vivra avec le logiciel tous les jours.
+## 2. En face, côté achat
+L'acheteur·euse est la personne qu'on voit. Mais derrière, **le contrôle de gestion** surveille le budget, et **les utilisateur·rices** vivront avec le logiciel tous les jours.
 
 \`\`\`ciel
-etoile A "L'acheteur" 71.9 60 eclat 3 hauteur 30
-etoile CG "Le contrôleur" 83.3 43.3 eclat 3 hauteur -60
-etoile UF "L'utilisateur" 64.6 78.3 eclat 2 hauteur 90
+etoile A "Acheteur·euse" 71.9 60 eclat 3 hauteur 30
+etoile CG "Contrôleur·euse" 83.3 43.3 eclat 3 hauteur -60
+etoile UF "Utilisateur·rice" 64.6 78.3 eclat 2 hauteur 90
 relation A CG
 relation A UF
-texte CA "Constellation de l'Acheteur" 67 88
+texte CA "Constellation de l'achat" 67 88
 focus A
 \`\`\`
 
 ## 3. L'étoile la plus brillante
-**Le décideur** n'est pas à la table. C'est pourtant lui qui signera : son étoile est la plus brillante de la carte.
+**La personne qui décide** n'est pas à la table. C'est pourtant elle qui signera : son étoile est la plus brillante de la carte.
 
-*Question pour la salle : qui, dans votre dernière négociation, était le décideur ?*
+*Question pour la salle : qui, dans votre dernière négociation, décidait vraiment ?*
 
 \`\`\`ciel
-etoile DG "Le décideur" 72.9 28.3 eclat 7 hauteur -25
+etoile DG "Décideur·euse" 72.9 28.3 eclat 7 hauteur -25
 relation A DG
 relation DG CG
 focus DG
 \`\`\`
 
 ## 4. Les lignes d'influence
-Les pointillés ne sont pas des relations officielles : ce sont des **influences**. La direction du vendeur connaît celle de l'acheteur ; le juriste parle au contrôleur.
+Les pointillés ne sont pas des relations officielles : ce sont des **influences**. La direction côté vente connaît celle côté achat ; le ou la juriste parle au contrôle de gestion.
 
 \`\`\`ciel
 influence VD -> DG
@@ -303,7 +303,7 @@ influence VJ -> CG
 Une comète traverse la carte : **un concurrent** vient d'être invité à présenter son offre. Les éclats vont bouger.
 
 \`\`\`ciel
-comete NV "le nouvel entrant" 49 20 angle -28
+comete NV "Nouvel entrant" 49 20 angle -28
 eclat A 4
 focus NV
 \`\`\`
@@ -311,10 +311,10 @@ focus NV
 ## 6. En relief : qui veut vraiment l'accord ?
 La carte n'était pas plate. La **hauteur** de chaque étoile, c'est son *intérêt à conclure*.
 
-- Le décideur brille, mais il est **bas** : il n'a pas besoin de cet accord.
-- L'utilisateur brille peu, mais il est **tout en haut** : c'est lui qui le veut.
+- La personne qui décide brille, mais elle est **bas** : elle n'a pas besoin de cet accord.
+- Les utilisateur·rices brillent peu, mais sont **tout en haut** : ce sont elles et eux qui veulent cet accord.
 
-**Stratégie** : faire porter le dossier par l'utilisateur auprès du décideur.
+**Stratégie** : faire porter le dossier par les utilisateur·rices auprès de la personne qui décide.
 
 \`\`\`ciel
 vue relief
@@ -323,10 +323,10 @@ rotation oui
 `;
 
   S.TWIST = `# Les sources cachées
-> Vu du dessus, le vendeur et l'acheteur rayonnent. En relief, on découvre d'où vient vraiment la lumière.
+> Vu du dessus, vendeur·euse et acheteur·euse rayonnent. En relief, on découvre d'où vient vraiment la lumière.
 
 ## 1. Face à face
-Le vendeur et l'acheteur se font face. Deux étoiles brillent sur la carte.
+Vendeur·euse et acheteur·euse se font face. Deux étoiles brillent sur la carte.
 
 *Question pour la salle : dans cette négociation, qui a le pouvoir ?*
 
@@ -334,26 +334,26 @@ Le vendeur et l'acheteur se font face. Deux étoiles brillent sur la carte.
 titre Les sources cachées
 sous-titre Éclat de l'étoile : rayonnement · trait plein : relation · pointillé : influence
 axe à la table (en haut) ou en coulisses (en bas)
-etoile V "Le vendeur" 32 52 eclat 2.5 hauteur 45 gauche
+etoile V "Vendeur·euse" 32 52 eclat 2.5 hauteur 45 gauche
 etoile VD "Sa direction" 32 52 eclat 7 hauteur -70 gauche masque
-etoile A "L'acheteur" 68 52 eclat 2.5 hauteur 45
-etoile DG "Le décideur" 68 52 eclat 7 hauteur -70 masque
+etoile A "Acheteur·euse" 68 52 eclat 2.5 hauteur 45
+etoile DG "Décideur·euse" 68 52 eclat 7 hauteur -70 masque
 relation V A
 focus V A
 \`\`\`
 
 ## 2. Leur rayonnement
-Autour de chacun, des proches sont sous influence : le juriste et la commerciale côté vendeur, le contrôleur et l'utilisatrice côté acheteur.
+Autour de chacun, des proches sont sous influence : juriste et commercial·e côté vente, contrôleur·euse et utilisateur·rice côté achat.
 
-On dirait bien que l'influence part du vendeur et de l'acheteur…
+On dirait bien que l'influence part des deux personnes à la table…
 
 *Laissez la salle décrire la carte avant de passer à la suite.*
 
 \`\`\`ciel
-etoile VJ "Le juriste" 18 35 eclat 2 hauteur 10 gauche
-etoile VC "La commerciale" 20 72 eclat 2 hauteur 20 gauche
-etoile CG "Le contrôleur" 82 35 eclat 2 hauteur 10
-etoile UF "L'utilisatrice" 80 72 eclat 2 hauteur 20
+etoile VJ "Juriste" 18 35 eclat 2 hauteur 10 gauche
+etoile VC "Commercial·e" 20 72 eclat 2 hauteur 20 gauche
+etoile CG "Contrôleur·euse" 82 35 eclat 2 hauteur 10
+etoile UF "Utilisateur·rice" 80 72 eclat 2 hauteur 20
 influence VD -> VJ
 influence VD -> VC
 influence DG -> CG
@@ -361,7 +361,7 @@ influence DG -> UF
 \`\`\`
 
 ## 3. Et si la carte n'était pas plate ?
-La carte bascule lentement. Regardez **sous** le vendeur et **sous** l'acheteur.
+La carte bascule lentement. Regardez **sous** chacune des deux étoiles de la table.
 
 *Que voit-on ? Qui sont ces deux points ? Laissez chercher.*
 
@@ -369,8 +369,8 @@ La carte bascule lentement. Regardez **sous** le vendeur et **sous** l'acheteur.
 vue relief lente 8
 \`\`\`
 
-## 4. Sous le vendeur : sa direction
-La lumière ne venait pas du vendeur. Elle venait de **sa direction**, en coulisses : c'est elle qui fixe ses marges et qui influence son entourage.
+## 4. Côté vente : sa direction
+La lumière ne venait pas de la personne qui vend. Elle venait de **sa direction**, en coulisses : c'est elle qui fixe ses marges et qui influence son entourage.
 
 \`\`\`ciel
 montre VD
@@ -378,8 +378,8 @@ relation V VD
 focus VD V
 \`\`\`
 
-## 5. Sous l'acheteur : le décideur
-Même chose en face : l'acheteur porte la parole, mais **le décideur** ne vient pas à la table. C'est lui qui rayonne sur le contrôleur et sur l'utilisatrice.
+## 5. Côté achat : qui décide
+Même chose en face : l'acheteur·euse porte la parole, mais **la personne qui décide** ne vient pas à la table. C'est elle qui rayonne sur le contrôleur·euse et sur l'utilisateur·rice.
 
 \`\`\`ciel
 montre DG
@@ -388,7 +388,7 @@ focus DG A
 \`\`\`
 
 ## 6. Ce qu'on retient
-- **Celui qui parle n'est pas toujours celui qui rayonne.** Vu de la table, la carte est plate : on confond la voix et la source.
+- **Qui parle n'est pas toujours qui rayonne.** Vu de la table, la carte est plate : on confond la voix et la source.
 - Avant de négocier, cherchez la source : **qui décide ?** qui fixe les marges ? qui peut dire non après la réunion ?
 - Dans Nego Manga, c'est le jeton **« Qui décide ? »**.
 
@@ -402,7 +402,7 @@ rotation oui
   S.LANGS = ['fr', 'en', 'es'];
   S.EXAMPLES = [
     { id: 'qui-decide', title: 'Qui décide vraiment ?', desc: "la vente d'un logiciel : 6 étapes, avec le relief à la fin", md: S.EXAMPLE, langs: { fr: S.EXAMPLE } },
-    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, le vendeur et l\'acheteur rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST } }
+    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, vendeur·euse et acheteur·euse rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST } }
   ];
   S.example = (id, lang) => { const x = S.EXAMPLES.find(e => e.id === id); return x ? (x.langs[lang] || x.langs.fr) : null; };
   S.exampleId = md => { const x = S.EXAMPLES.find(e => Object.values(e.langs).includes(md)); return x ? x.id : null; };
