@@ -16,7 +16,17 @@ Statut : **prototype, en français seulement.**
 
 Ouvrir `index.html` dans un navigateur : en double-cliquant, ou servi par UwAmp (`http://localhost/edu-fpar/constellation-lab/`). Il n'y a aucune dépendance, aucune installation, et rien n'est envoyé nulle part. La carte est gardée dans le navigateur.
 
-`index.html?scenario=qui-decide` ou `index.html?scenario=sources-cachees` ouvre directement un scénario fourni, en mode cinéma.
+En ligne : https://labs.fxparlant.net/constellation-lab/
+
+## Liens et QR code
+
+Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adresse le suit au fil des étapes.
+
+- **Scénario fourni** : `?scenario=sources-cachees&lang=fr&etape=4`. L'identifiant (`qui-decide`, `sources-cachees`) est le même dans toutes les langues.
+- **Scénario personnel** : `?lang=fr&etape=4#scenario=…`. Le texte du scénario est compressé dans le lien lui-même, rien n'est envoyé à un serveur.
+- **Langue** : `lang=fr`, `en` ou `es`. L'interface et les scénarios n'existent qu'en français pour l'instant : un lien `en` ou `es` ouvre la version française, avec un message. Une traduction de scénario s'ajoutera dans `langs` de `Scen.EXAMPLES`, sans changer les liens.
+- **🔗 Copier le lien de cette étape** (panneau du cinéma) copie le lien public de l'étape affichée.
+- **▦ QR** (ou la touche **Q**) affiche ou masque un QR code dans le coin de la carte. Un clic l'agrandit. Il mène au scénario en cours, depuis le début, en mode cinéma ; en mode libre, ou si le scénario est trop long pour un QR code, il mène à l'appli.
 
 ## Deux modes
 
@@ -79,6 +89,7 @@ Les étapes s'additionnent : chaque étape repart de la carte laissée par la pr
 
 ```
 index.html · style.css
+vendor/qrcode.js QR codes (Kazuhiko Arase, licence MIT)
 js/scenario.js   le modèle : commandes, lecture et écriture des scénarios (sans DOM, testable dans Node)
 js/sky.js        le rendu Canvas 2D, avec une 3D faite main (caméra en orbite, perspective)
 js/app.js        l'interface : outils, panneau, cinéma, export PNG et .md

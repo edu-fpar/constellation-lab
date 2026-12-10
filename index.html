@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="statut" content="proposé">
 <title>Constellation Lab · la carte du ciel des parties prenantes</title>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="libre">
 <header id="bar">
@@ -22,6 +22,7 @@
   <div class="spacer"></div>
   <button data-act="lib" title="Les scénarios fournis et les vôtres ; ouvrir un fichier .md (ou le déposer sur la page)">📚 Bibliothèque</button>
   <button data-act="export" title="Exporter le scénario ou une image">💾 Exporter</button>
+  <button data-act="qr" title="Afficher ou masquer le QR code de l'appli ou du scénario (Q)">▦ QR</button>
   <button data-act="help" title="Aide">❓</button>
 </header>
 
@@ -41,6 +42,7 @@
       <button data-act="redo" title="Rétablir (Ctrl+Y)">↷</button>
     </div>
     <div id="hint" aria-live="polite"></div>
+    <div id="qr" hidden title="Cliquer pour agrandir"></div>
     <div id="player" class="only-cinema">
       <button data-act="first" title="Première étape">⏮</button>
       <button data-act="prev" title="Étape précédente (←)">◀</button>
@@ -57,8 +59,9 @@
 <div id="modal" hidden><div class="box"><button class="close" data-act="close" title="Fermer (Échap)">✕</button><div class="content"></div></div></div>
 <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
 <div id="toast" hidden></div>
-<script src="js/scenario.js?v=14"></script>
-<script src="js/sky.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/scenario.js?v=17"></script>
+<script src="js/sky.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>

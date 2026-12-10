@@ -8,7 +8,8 @@
   const saveLib = l => { try { localStorage.setItem(LIB, JSON.stringify(l)); } catch (e) { toast('⚠ Bibliothèque pleine : exportez des scénarios en .md.'); } };
 
   const sky = new Sky($('#sky'));
-  const App = { mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
+  const SITE = 'https://labs.fxparlant.net/constellation-lab/', QRKEY = 'constellation-lab-qr';
+  const App = { lang: 'fr', scId: null, packed: null, mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
   window.CL = { sky, App };
 
   /* ---------- Mémoire ---------- */
@@ -223,12 +224,15 @@
       ${sc.errors.length ? `<p class="mute" style="color:var(--coral)">⚠ ${sc.errors.length} ligne(s) non comprise(s) : ${esc(sc.errors.slice(0, 3).join(' · '))}</p>` : ''}
       <div class="sec"><h2>Étapes</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || 'Étape ' + (i + 1))}</li>`).join('')}</ul></div>
       <div class="sec"><div class="row"><button data-act="edit-md">📝 Modifier le scénario</button><button data-act="to-libre" title="Reprendre la carte de cette étape en mode libre">✏️ Reprendre en libre</button></div>
-      <div class="row"><button data-act="lib">📚 Bibliothèque</button><button data-act="lib-keep">💾 Garder dans ma bibliothèque</button></div></div>`;
+      <div class="row"><button data-act="lib">📚 Bibliothèque</button><button data-act="lib-keep">💾 Garder dans ma bibliothèque</button></div>
+      <div class="row"><button data-act="copy-link" title="Lien vers cette étape, sur ${esc(SITE)}">🔗 Copier le lien de cette étape</button></div></div>`;
     $('#stepno').textContent = `${App.step + 1} / ${sc.steps.length}`;
   }
   function loadScenario(md, step) {
     const sc = Scen.parse(md); if (!sc.steps.length) { toast('Ce texte ne contient aucune étape (titres « ## »).'); return false; }
     App.md = md; App.sc = sc; App.step = Math.min(step || 0, sc.steps.length - 1);
+    App.scId = Scen.exampleId(md); App.packed = null;
+    if (!App.scId) pack(md).then(p => { if (App.md === md) { App.packed = p; syncUrl(); } }).catch(() => {});
     if (sc.errors.length) toast(`⚠ ${sc.errors.length} ligne(s) non comprise(s), voir le panneau.`);
     return true;
   }
@@ -237,7 +241,7 @@
     const fwd = i === App.step + 1; App.step = i;
     const r = Scen.stateAt(sc, i);
     sky.setState(r.state, { stagger: fwd, focus: r.focus, instant: !!instant, viewDur: fwd ? r.viewDur : null });
-    syncViewButtons(); renderCinema(); save();
+    syncViewButtons(); renderCinema(); save(); syncUrl();
   }
   function setMode(m) {
     stopPlay(); App.mode = m; document.body.classList.toggle('cinema', m === 'cinema'); document.body.classList.toggle('libre', m === 'libre');
@@ -250,7 +254,7 @@
     } else {
       sky.sel = App.sel; sky.setState(App.state, { instant: true }); syncViewButtons(); renderSide();
     }
-    save();
+    save(); syncUrl();
   }
   function play() {
     if (App.playing) return stopPlay(); App.playing = true; $('#playbtn').textContent = '⏸ Pause';
@@ -261,6 +265,57 @@
   }
   function stopPlay() { App.playing = false; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.textContent = '⏵ Lecture'; }
   function startReplay(md) { if (!loadScenario(md, 0)) return; App.step = 0; setMode('cinema'); }
+
+  /* ---------- Liens et QR code ----------
+     ?scenario=<id>&lang=fr&etape=4 pour un scénario fourni ;
+     ?lang=fr&etape=4#scenario=<texte compressé> pour un scénario personnel. */
+  const b64u = u8 => { let b = ''; u8.forEach(c => b += String.fromCharCode(c)); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  async function pack(md) {
+    if (!window.CompressionStream) return null;
+    const st = new Blob([md]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return b64u(new Uint8Array(await new Response(st).arrayBuffer()));
+  }
+  async function unpack(t) {
+    const bin = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u8 = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  /** Lien relatif ; step (0, 1…) ajoute l'étape ; null = le scénario depuis le début. */
+  function linkQuery(step) {
+    const p = new URLSearchParams(); let hash = '';
+    if (App.mode === 'cinema' && App.sc) {
+      if (App.scId) p.set('scenario', App.scId);
+      else if (App.packed) hash = '#scenario=' + App.packed;
+      p.set('lang', App.lang);
+      if (step != null && (App.scId || hash)) p.set('etape', step + 1);
+    } else p.set('lang', App.lang);
+    return '?' + p.toString() + hash;
+  }
+  function syncUrl() {
+    try { history.replaceState(null, '', location.pathname + linkQuery(App.mode === 'cinema' ? App.step : null)); } catch (e) {}
+    renderQr();
+  }
+  function qrTarget() {
+    const q = linkQuery(null), url = SITE + q;
+    if (App.mode === 'cinema' && App.sc && (App.scId || App.packed)) {
+      if (url.length <= 1800) return { url, what: 'ce scénario' };
+      return { url: SITE + '?lang=' + App.lang, what: "l'appli", note: 'scénario trop long pour un QR code' };
+    }
+    return { url, what: "l'appli" };
+  }
+  function renderQr() {
+    const box = $('#qr'), on = localStorage.getItem(QRKEY) === '1';
+    $$('[data-act="qr"]').forEach(b => b.classList.toggle('on', on));
+    box.hidden = !on; if (!on || !window.qrcode) return;
+    const t = qrTarget(); if (box.dataset.url === t.url) return; box.dataset.url = t.url;
+    let svg = '';
+    try { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, t.url.length > 600 ? 'L' : 'M'); q.addData(t.url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); } catch (e) {}
+    box.innerHTML = `${svg}<div class="cap">Scanner pour ouvrir ${t.what}</div><div class="url">${esc(SITE.replace(/^https:\/\//, '').replace(/\/$/, ''))}</div>${t.note ? `<div class="url">${t.note}</div>` : ''}`;
+  }
+  function toggleQr() { localStorage.setItem(QRKEY, localStorage.getItem(QRKEY) === '1' ? '0' : '1'); $('#qr').dataset.url = ''; renderQr(); }
+  function copyLink() {
+    const url = SITE + linkQuery(App.step);
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('🔗 Lien copié : <small>' + esc(url.length > 90 ? url.slice(0, 90) + '…' : url) + '</small>'), () => prompt('Lien de cette étape :', url));
+  }
 
   /* ---------- Fenêtres ---------- */
   function modal(html) { $('#modal .content').innerHTML = html; $('#modal').hidden = false; }
@@ -312,7 +367,7 @@
       <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
       <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
       <h3>🎬 Mode cinéma</h3>
-      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés.</p>
+      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>Q</kbd> ou ▦ QR : QR code de l'appli ou du scénario.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
       <h3>Faire deviner</h3>
       <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans 📚 Bibliothèque.</p>
       <h3>Format d'un scénario</h3>
@@ -383,6 +438,8 @@ focus V
       case 'lib-mine': { const x = myLib()[+b.dataset.i]; closeModal(); return x && startReplay(x.md); }
       case 'lib-del': { const l = myLib(), x = l[+b.dataset.i]; if (x && confirm(`Retirer « ${x.title} » de votre bibliothèque ?`)) { l.splice(+b.dataset.i, 1); saveLib(l); } return openLibrary(); }
       case 'lib-keep': return keepInLibrary();
+      case 'qr': return toggleQr();
+      case 'copy-link': return copyLink();
       case 'names': return toggleNames();
       case 'lib-blank': closeModal(); App.md = Scen.EMPTY_MD; App.sc = null; if (loadScenario(Scen.EMPTY_MD, 0)) { setMode('cinema'); openEditor(); } return;
       case 'x-png': { const c = sky.png(1920, 1200); c.toBlob(bl => download(slug(sky.target && sky.target.title) + (sky.view === '3d' ? '-relief' : '') + '.png', URL.createObjectURL(bl))); return closeModal(); }
@@ -413,6 +470,7 @@ focus V
     if (k === 'r') return setView('3d', !sky.spin);
     if (k === 'f') return toggleFull();
     if (k === 'n') return toggleNames();
+    if (k === 'q') return toggleQr();
     if (App.mode === 'cinema') {
       if (k === 'arrowright' || k === ' ' || k === 'pagedown') { e.preventDefault(); stopPlay(); goStep(App.step + 1); }
       else if (k === 'arrowleft' || k === 'pageup') { e.preventDefault(); stopPlay(); goStep(App.step - 1); }
@@ -431,13 +489,23 @@ focus V
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
   document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files[0]; if (f) f.text().then(openText); });
 
+  $('#qr').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.classList.toggle('big'); });
+
   /* ---------- Démarrage ---------- */
   const saved = load();
   const qs = new URLSearchParams(location.search);
   setTool('select'); hint(''); sky.padL = 70; sky.editing = true;
-  const ex = Scen.EXAMPLES.find(x => x.id === qs.get('scenario'));
-  if (ex) { loadScenario(ex.md, 0); setMode('cinema'); }
+  const lg = (qs.get('lang') || qs.get('langue') || '').toLowerCase().slice(0, 2);
+  App.lang = Scen.LANGS.includes(lg) ? lg : 'fr'; document.documentElement.lang = App.lang;
+  if (App.lang !== 'fr') setTimeout(() => toast(App.lang === 'en' ? 'English version coming soon: the interface is in French for now.' : 'Versión en español próximamente: por ahora la interfaz está en francés.'), 600);
+  const etape = Math.max(0, (parseInt(qs.get('etape') || qs.get('step') || qs.get('paso'), 10) || 1) - 1);
+  const ex = Scen.example(qs.get('scenario'), App.lang), packed = (location.hash.match(/scenario=([\w-]+)/) || [])[1];
+  if (ex) { loadScenario(ex, etape); setMode('cinema'); }
+  else if (packed) {
+    sky.setState(App.state, { instant: true }); renderSide();
+    unpack(packed).then(md => { if (loadScenario(md, etape)) setMode('cinema'); }).catch(() => toast('⚠ Ce lien ne contient pas un scénario lisible.'));
+  }
   else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.EXAMPLE : App.md, 0); setMode('cinema'); }
   else if (saved && saved.mode === 'cinema') { loadScenario(App.md, saved.step || 0); setMode('cinema'); }
-  else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); }
+  else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); syncUrl(); }
 })();
