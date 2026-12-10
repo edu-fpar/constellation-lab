@@ -151,4 +151,10 @@ js/sky.js        le rendu Canvas 2D, avec une 3D faite main (caméra en orbite, 
 js/app.js        l'interface : outils, panneau, cinéma, export PNG et .md
 ```
 
-Auteur : François Parlant.
+## Licence
+
+© 2026 François Parlant : [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr) (Attribution, Pas d'Utilisation Commerciale, Partage dans les Mêmes Conditions). L'usage en classe et en formation est libre, en citant l'auteur ; vos adaptations, y compris vos scénarios tirés de ceux fournis, se partagent sous la même licence. `vendor/qrcode.js` reste sous licence MIT. Voir [LICENSE](LICENSE).
+
+**Usage commercial** (organisme de formation, éditeur, marque blanche, scénarios sur mesure) : une licence commerciale est possible sur accord. [Me contacter](https://edu-fpar.github.io/about.html).
+
+Crédit suggéré : « Constellation Lab » par François Parlant, https://github.com/edu-fpar/constellation-lab, CC BY-NC-SA 4.0.
