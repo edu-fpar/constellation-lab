@@ -460,9 +460,10 @@ rotation oui
      ?scenario=<id>&lang=fr|en|es&etape=N). Une langue absente retombe sur le français. */
   S.LANGS = ['fr', 'en', 'es'];
   S.EXAMPLES = [
-    { id: 'qui-decide', title: 'Qui décide vraiment ?', desc: "la vente d'un logiciel : 6 étapes, avec le relief à la fin", md: S.EXAMPLE, langs: { fr: S.EXAMPLE } },
-    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, vendeur·euse et acheteur·euse rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST } }
+    { id: 'sources-cachees', title: 'Les sources cachées', desc: 'vu du dessus, vendeur·euse et acheteur·euse rayonnent ; en relief, on découvre les vraies sources', md: S.TWIST, langs: { fr: S.TWIST } },
+    { id: 'qui-decide', title: 'Qui décide vraiment ?', desc: "la vente d'un logiciel : 6 étapes, avec le relief à la fin", md: S.EXAMPLE, langs: { fr: S.EXAMPLE } }
   ];
+  S.DEFAULT = S.TWIST; // scénario ouvert par défaut
   S.example = (id, lang) => { const x = S.EXAMPLES.find(e => e.id === id); return x ? (x.langs[lang] || x.langs.fr) : null; };
   S.exampleId = md => { const x = S.EXAMPLES.find(e => Object.values(e.langs).includes(md)); return x ? x.id : null; };
 

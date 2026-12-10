@@ -74,8 +74,8 @@ Il y a trois façons d'obtenir un scénario :
 **📚 Bibliothèque** regroupe :
 
 - les **scénarios fournis** :
+  - **Les sources cachées** (ouvert par défaut) : vu du dessus, vendeur·euse et acheteur·euse semblent rayonner. La carte bascule lentement, et l'on découvre sous chaque étoile la vraie source de la lumière : la direction côté vente, la personne qui décide côté achat. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché.
   - **Qui décide vraiment ?** : la vente d'un logiciel, avec le relief à la fin.
-  - **Les sources cachées** : vu du dessus, vendeur·euse et acheteur·euse semblent rayonner. La carte bascule lentement, et l'on découvre sous chaque étoile la vraie source de la lumière : la direction côté vente, la personne qui décide côté achat. Leurs noms ne s'affichent qu'aux étapes suivantes, une fois que la classe a cherché.
 - **vos scénarios** : « 💾 Garder dans ma bibliothèque », en mode cinéma. Ils restent dans ce navigateur ; pour les transmettre, exportez-les en `.md`.
 
 ## Faire deviner

@@ -12,7 +12,7 @@
   const VKEY = 'constellation-lab-voix';
   const VS = Object.assign({ voice: false, subs: false, uri: '', rate: 1 }, (() => { try { return JSON.parse(localStorage.getItem(VKEY) || '{}'); } catch (e) { return {}; } })());
   const saveVS = () => { try { localStorage.setItem(VKEY, JSON.stringify(VS)); } catch (e) {} };
-  const App = { urlVoice: false, shareVoice: false, narr: null, lang: 'fr', scId: null, packed: null, mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
+  const App = { urlVoice: false, shareVoice: false, narr: null, lang: 'fr', scId: null, packed: null, mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.DEFAULT, sc: null, step: 0, playing: false, timer: null };
   window.CL = { sky, App };
 
   /* ---------- Mémoire ---------- */
@@ -22,8 +22,8 @@
   }
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { }
-    if (d && d.state) { App.state = Object.assign(Scen.empty(), d.state); App.rec = d.rec || []; App.md = d.md || Scen.EXAMPLE; return d; }
-    App.state = Scen.stateAt(Scen.parse(Scen.EXAMPLE), 99).state; App.state.view = 'carte'; App.state.spin = false;
+    if (d && d.state) { App.state = Object.assign(Scen.empty(), d.state); App.rec = d.rec || []; App.md = d.md || Scen.DEFAULT; return d; }
+    App.state = Scen.stateAt(Scen.parse(Scen.DEFAULT), 99).state; App.state.view = 'carte'; App.state.spin = false;
     return null;
   }
 
@@ -488,7 +488,7 @@ focus V
       case 'rec-del': App.rec.splice(+b.dataset.i, 1); renderSide(); save(); return;
       case 'play-rec': return startReplay(recMd());
       case 'play-build': return startReplay(Scen.buildReplay(st));
-      case 'example': if (!confirm('Remplacer la carte actuelle par la carte d\'exemple ?')) return; edit(x => { const n = Scen.stateAt(Scen.parse(Scen.EXAMPLE), 99).state; Object.assign(x, n, { view: x.view, spin: x.spin }); }); return select(null);
+      case 'example': if (!confirm('Remplacer la carte actuelle par la carte d\'exemple ?')) return; edit(x => { const n = Scen.stateAt(Scen.parse(Scen.DEFAULT), 99).state; Object.assign(x, n, { view: x.view, spin: x.spin }); }); return select(null);
       case 'blank': if (!confirm('Commencer une carte vide ? (↶ annule)')) return; edit(x => { const keep = { view: x.view, spin: x.spin }; Object.keys(x).forEach(k => delete x[k]); Object.assign(x, Scen.empty(), keep); }); App.rec = []; return select(null);
       case 'first': return goStep(0);
       case 'prev': stopPlay(); return goStep(App.step - 1);
@@ -502,7 +502,7 @@ focus V
       case 'to-libre': { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast('La carte de cette étape est reprise en mode libre (↶ pour revenir).'); return; }
       case 'md-apply': { const md = $('#mdedit').value; if (loadScenario(md, App.step)) { closeModal(); if (App.mode !== 'cinema') setMode('cinema'); else { sky.disp = { stars: {}, links: {}, comets: {}, texts: {} }; goStep(App.step); } } return; }
       case 'md-copy': navigator.clipboard.writeText($('#mdedit').value).then(() => toast('📋 Copié')); return;
-      case 'lib-example': closeModal(); return startReplay(Scen.EXAMPLE);
+      case 'lib-example': closeModal(); return startReplay(Scen.DEFAULT);
       case 'lib-open': { const x = Scen.EXAMPLES.find(y => y.id === b.dataset.id); closeModal(); return x && startReplay(x.md); }
       case 'lib-mine': { const x = myLib()[+b.dataset.i]; closeModal(); return x && startReplay(x.md); }
       case 'lib-del': { const l = myLib(), x = l[+b.dataset.i]; if (x && confirm(`Retirer « ${x.title} » de votre bibliothèque ?`)) { l.splice(+b.dataset.i, 1); saveLib(l); } return openLibrary(); }
@@ -593,7 +593,7 @@ focus V
     sky.setState(App.state, { instant: true }); renderSide();
     unpack(packed).then(md => { if (loadScenario(md, etape)) { setMode('cinema'); if (App.urlVoice) { stopNarration(); startOverlay(); } } }).catch(() => toast('⚠ Ce lien ne contient pas un scénario lisible.'));
   }
-  else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.EXAMPLE : App.md, 0); setMode('cinema'); }
+  else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.DEFAULT : App.md, 0); setMode('cinema'); }
   else if (saved && saved.mode === 'cinema') { loadScenario(App.md, saved.step || 0); setMode('cinema'); }
   else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); syncUrl(); }
   // Le navigateur ne parle qu'après un geste : la voix démarre par « ▶ Lancer ».
