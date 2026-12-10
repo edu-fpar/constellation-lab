@@ -112,3 +112,16 @@ body.bare #burger { opacity: .3; }
 body.bare #burger:hover { opacity: .9; }
 body.bare #bar, body.bare #side, body.bare #tools, body.bare #player, body.bare #hint { display: none !important; }
 body.bare #main, body.bare #stage { height: 100vh; min-height: 100vh; }
+
+/* Menu Partager */
+ul.share { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+ul.share li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--gold-soft); border-radius: 10px; }
+ul.share .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+ul.share .t b { color: #fff; font-weight: normal; }
+ul.share code { font-size: 12px; color: var(--gold); opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ul.share .b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+nav.seg { display: flex; gap: 4px; justify-content: center; margin-bottom: 10px; }
+nav.seg button.on, #modal .row button.on { border-color: var(--gold); color: #fff; }
+.share-qr { display: flex; justify-content: center; }
+.share-qr svg { width: min(300px, 70vw); height: auto; background: #f6f1e4; border-radius: 12px; padding: 6px; }
+@media (max-width: 600px) { ul.share li { flex-direction: column; align-items: stretch; } ul.share .b { justify-content: flex-start; } }

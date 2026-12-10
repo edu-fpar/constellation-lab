@@ -225,7 +225,7 @@
       <div class="sec"><h2>Étapes</h2><ul class="list">${sc.steps.map((x, i) => `<li data-step="${i}" class="${i === App.step ? 'on' : ''}"><span class="n">${i + 1}</span>${esc(x.title || 'Étape ' + (i + 1))}</li>`).join('')}</ul></div>
       <div class="sec"><div class="row"><button data-act="edit-md">📝 Modifier le scénario</button><button data-act="to-libre" title="Reprendre la carte de cette étape en mode libre">✏️ Reprendre en libre</button></div>
       <div class="row"><button data-act="lib">📚 Bibliothèque</button><button data-act="lib-keep">💾 Garder dans ma bibliothèque</button></div>
-      <div class="row"><button data-act="copy-link" title="Lien vers cette étape, sur ${esc(SITE)}">🔗 Copier le lien de cette étape</button></div></div>`;
+      <div class="row"><button data-act="copy-link" title="Lien vers cette étape, sur ${esc(SITE)}">🔗 Copier le lien de cette étape</button><button data-act="share">↗ Partager…</button></div></div>`;
     $('#stepno').textContent = `${App.step + 1} / ${sc.steps.length}`;
   }
   function loadScenario(md, step) {
@@ -280,41 +280,64 @@
     return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
   }
   /** Lien relatif ; step (0, 1…) ajoute l'étape ; null = le scénario depuis le début. */
-  function linkQuery(step) {
-    const p = new URLSearchParams(); let hash = '';
-    if (App.mode === 'cinema' && App.sc) {
-      if (App.scId) p.set('scenario', App.scId);
-      else if (App.packed) hash = '#scenario=' + App.packed;
-      p.set('lang', App.lang);
-      if (step != null && (App.scId || hash)) p.set('etape', step + 1);
-    } else p.set('lang', App.lang);
-    return '?' + p.toString() + hash;
+  /** Lien du scénario en cours (step : étape 0, 1… ou null) ; null s'il n'y a pas de scénario partageable. */
+  function scQuery(step) {
+    if (App.mode !== 'cinema' || !App.sc || !(App.scId || App.packed)) return null;
+    const p = new URLSearchParams(); if (App.scId) p.set('scenario', App.scId); p.set('lang', App.lang);
+    if (step != null) p.set('etape', step + 1);
+    return '?' + p.toString() + (App.scId ? '' : '#scenario=' + App.packed);
+  }
+  const appQuery = () => '?lang=' + App.lang;
+  function linkQuery(step) { return scQuery(step) || appQuery(); }
+  function qrSvg(url) {
+    if (!window.qrcode) return '';
+    try { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, url.length > 600 ? 'L' : 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); } catch (e) { return ''; }
   }
   function syncUrl() {
     try { history.replaceState(null, '', location.pathname + linkQuery(App.mode === 'cinema' ? App.step : null)); } catch (e) {}
     renderQr();
   }
   function qrTarget() {
-    const q = linkQuery(null), url = SITE + q;
-    if (App.mode === 'cinema' && App.sc && (App.scId || App.packed)) {
-      if (url.length <= 1800) return { url, what: 'ce scénario' };
-      return { url: SITE + '?lang=' + App.lang, what: "l'appli", note: 'scénario trop long pour un QR code' };
-    }
-    return { url, what: "l'appli" };
+    const sq = localStorage.getItem(QRKEY + '-quoi') !== 'appli' && scQuery(null);
+    if (sq && (SITE + sq).length <= 1800) return { url: SITE + sq, what: 'ce scénario' };
+    return { url: SITE + appQuery(), what: "l'appli", note: sq ? 'scénario trop long pour un QR code' : '' };
   }
   function renderQr() {
     const box = $('#qr'), on = localStorage.getItem(QRKEY) === '1';
     $$('[data-act="qr"]').forEach(b => b.classList.toggle('on', on));
     box.hidden = !on; if (!on || !window.qrcode) return;
     const t = qrTarget(); if (box.dataset.url === t.url) return; box.dataset.url = t.url;
-    let svg = '';
-    try { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, t.url.length > 600 ? 'L' : 'M'); q.addData(t.url); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); } catch (e) {}
+    const svg = qrSvg(t.url);
     box.innerHTML = `${svg}<div class="cap">Scanner pour ouvrir ${t.what}</div><div class="url">${esc(SITE.replace(/^https:\/\//, '').replace(/\/$/, ''))}</div>${t.note ? `<div class="url">${t.note}</div>` : ''}`;
   }
   function toggleQr() { localStorage.setItem(QRKEY, localStorage.getItem(QRKEY) === '1' ? '0' : '1'); $('#qr').dataset.url = ''; renderQr(); }
-  function copyLink() {
-    const url = SITE + linkQuery(App.step);
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('🔗 Lien copié : <small>' + esc(url.length > 90 ? url.slice(0, 90) + '…' : url) + '</small>'), () => prompt('Lien de cette étape :', url));
+  function copyText(url, what) {
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('🔗 Lien ' + what + ' copié'), () => prompt('Lien ' + what + ' :', url));
+  }
+  function copyLink() { copyText(SITE + linkQuery(App.step), 'de cette étape'); }
+
+  /* Menu Partager : les liens (appli, scénario, étape) et les QR codes (appli, scénario). */
+  function shareLinks() {
+    const title = App.sc ? App.sc.title : 'Constellation Lab', L = [{ k: 'appli', label: "🌌 L'appli", sub: 'Constellation Lab, en mode libre', url: SITE + appQuery() }];
+    const sq = scQuery(null);
+    if (sq) {
+      L.push({ k: 'scenario', label: '🎬 Ce scénario', sub: `« ${title} », depuis le début`, url: SITE + sq });
+      L.push({ k: 'etape', label: `📍 Cette étape (${App.step + 1})`, sub: (App.sc.steps[App.step] || {}).title || '', url: SITE + scQuery(App.step) });
+    }
+    return L;
+  }
+  function openShare(tab) {
+    const L = shareLinks(), qrs = L.filter(x => x.k !== 'etape'), cur = qrs.find(x => x.k === tab) || qrs[qrs.length - 1];
+    const tooLong = cur.url.length > 1800, onMap = localStorage.getItem(QRKEY) === '1' && qrTarget().url === cur.url;
+    modal(`<h2>↗ Partager</h2>
+      <ul class="share">${L.map((x, i) => `<li><div class="t"><b>${x.label}</b><span class="mute">${esc(x.sub)}</span><code>${esc(x.url.length > 160 ? x.url.slice(0, 160) + '…' : x.url)}</code></div>
+        <div class="b"><button data-act="sh-copy" data-i="${i}">📋 Copier</button>${navigator.share ? `<button data-act="sh-native" data-i="${i}">↗ Envoyer…</button>` : ''}</div></li>`).join('')}</ul>
+      ${App.mode !== 'cinema' ? '<p class="mute">Pour partager un scénario ou une étape, passez en mode 🎬 Cinéma.</p>' : ''}
+      <h3>QR code</h3>
+      ${qrs.length > 1 ? `<nav class="seg">${qrs.map(x => `<button data-act="sh-qr" data-k="${x.k}" class="${x === cur ? 'on' : ''}">${x.label}</button>`).join('')}</nav>` : ''}
+      <div class="share-qr">${tooLong ? '<p class="mute">Ce scénario est trop long pour un QR code : partagez son lien, ou gardez-le dans la bibliothèque et exportez-le.</p>' : qrSvg(cur.url)}</div>
+      ${tooLong ? '' : `<div class="row" style="justify-content:center"><button data-act="sh-pin" data-k="${cur.k}" class="${onMap ? 'on' : ''}">${onMap ? '✓ Affiché dans le coin de la carte (cliquer pour l\'enlever)' : '📌 Afficher dans le coin de la carte'}</button></div>`}`);
+    App.shareL = L;
   }
 
   /* ---------- Fenêtres ---------- */
@@ -367,7 +390,7 @@
       <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
       <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
       <h3>🎬 Mode cinéma</h3>
-      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · <kbd>Q</kbd> ou ▦ QR : QR code de l'appli ou du scénario.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
+      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · ↗ Partager : liens de l'appli, du scénario et de l'étape, QR codes · <kbd>Q</kbd> : QR code dans le coin de la carte.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
       <h3>Faire deviner</h3>
       <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans 📚 Bibliothèque.</p>
       <h3>Format d'un scénario</h3>
@@ -441,6 +464,15 @@ focus V
       case 'qr': return toggleQr();
       case 'bare': return toggleBare();
       case 'copy-link': return copyLink();
+      case 'share': return openShare('scenario');
+      case 'sh-copy': { const x = App.shareL[+b.dataset.i]; return copyText(x.url, x.k === 'appli' ? "de l'appli" : x.k === 'scenario' ? 'du scénario' : 'de cette étape'); }
+      case 'sh-native': { const x = App.shareL[+b.dataset.i]; navigator.share({ title: (App.sc && x.k !== 'appli' ? App.sc.title + ' · ' : '') + 'Constellation Lab', url: x.url }).catch(() => {}); return; }
+      case 'sh-qr': return openShare(b.dataset.k);
+      case 'sh-pin': {
+        const k = b.dataset.k, same = localStorage.getItem(QRKEY) === '1' && b.classList.contains('on');
+        localStorage.setItem(QRKEY, same ? '0' : '1'); localStorage.setItem(QRKEY + '-quoi', k === 'appli' ? 'appli' : 'scenario');
+        $('#qr').dataset.url = ''; renderQr(); return openShare(k);
+      }
       case 'names': return toggleNames();
       case 'lib-blank': closeModal(); App.md = Scen.EMPTY_MD; App.sc = null; if (loadScenario(Scen.EMPTY_MD, 0)) { setMode('cinema'); openEditor(); } return;
       case 'x-png': { const c = sky.png(1920, 1200); c.toBlob(bl => download(slug(sky.target && sky.target.title) + (sky.view === '3d' ? '-relief' : '') + '.png', URL.createObjectURL(bl))); return closeModal(); }

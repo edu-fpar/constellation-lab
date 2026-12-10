@@ -29,8 +29,11 @@ Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adr
 - **Scénario fourni** : `?scenario=sources-cachees&lang=fr&etape=4`. L'identifiant (`qui-decide`, `sources-cachees`) est le même dans toutes les langues.
 - **Scénario personnel** : `?lang=fr&etape=4#scenario=…`. Le texte du scénario est compressé dans le lien lui-même, rien n'est envoyé à un serveur.
 - **Langue** : `lang=fr`, `en` ou `es`. L'interface et les scénarios n'existent qu'en français pour l'instant : un lien `en` ou `es` ouvre la version française, avec un message. Une traduction de scénario s'ajoutera dans `langs` de `Scen.EXAMPLES`, sans changer les liens.
-- **🔗 Copier le lien de cette étape** (panneau du cinéma) copie le lien public de l'étape affichée.
-- **▦ QR** (ou la touche **Q**) affiche ou masque un QR code dans le coin de la carte. Un clic l'agrandit. Il mène au scénario en cours, depuis le début, en mode cinéma ; en mode libre, ou si le scénario est trop long pour un QR code, il mène à l'appli.
+- **↗ Partager** (barre du haut, et panneau du cinéma) ouvre un menu :
+  - les liens de **l'appli**, du **scénario** en cours (depuis le début) et de **l'étape** affichée, chacun avec « 📋 Copier » et, sur téléphone, « ↗ Envoyer… » (la feuille de partage du système) ;
+  - le **QR code** de l'appli ou du scénario, en grand, et « 📌 Afficher dans le coin de la carte ».
+- **Q** affiche ou masque le QR code dans le coin de la carte ; un clic l'agrandit. Si le scénario est trop long pour un QR code, il mène à l'appli.
+- **🔗 Copier le lien de cette étape** (panneau du cinéma) reste en raccourci.
 
 ## Deux modes
 
