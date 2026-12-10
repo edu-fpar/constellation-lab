@@ -492,7 +492,8 @@ ${(o.cas || '').trim() || "(Choisis une négociation commerciale réaliste et po
 ## Ce que je veux
 - ${o.etapes || 6} étapes environ, qui font progresser la compréhension : d'abord ce qu'on voit à la table, puis ce qu'on découvre.
 - Chaque étape : un titre, un commentaire court (2 à 4 phrases, en markdown), une question pour la salle en italique quand c'est utile, puis les commandes de la carte.${o.voix ? `
-- Ajoute à chaque étape un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).` : ''}${o.deviner ? `
+- Ajoute à chaque étape un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).` : `
+- N'ajoute aucun bloc ${F}voix (même si l'exemple en contient) : le commentaire suffit.`}${o.deviner ? `
 - Fais deviner : place au moins une étoile cachée (option masque), révélée plus tard par « montre ID » ; tu peux superposer deux étoiles au même point de la carte, à des hauteurs différentes, puis basculer la carte en relief (« vue relief lente 8 ») pour les séparer.` : ''}
 - Noms d'étoiles courts (2 ou 3 mots), sans article ; en français, écriture inclusive avec point médian (Vendeur·euse, Acheteur·euse, Décideur·euse).
 
@@ -500,7 +501,8 @@ ${(o.cas || '').trim() || "(Choisis une négociation commerciale réaliste et po
 Réponds uniquement avec le scénario, dans un bloc de code délimité par QUATRE accents graves (\`\`\`\`markdown … \`\`\`\`), pour que les blocs ${F}ciel à l'intérieur restent intacts.
 
 - \`# Titre\` puis \`> une phrase de description\`.
-- Une étape par titre \`## 1. Titre de l'étape\`, suivie du commentaire.
+- Une étape par titre \`## 1. Titre de l'étape\`, suivie du commentaire. Il s'affiche dans le panneau, pour l'enseignant·e (markdown permis) ; les lignes entièrement en italique (\`*…*\`) y portent les questions pour la salle et les consignes (« Laissez chercher. »).${o.voix ? `
+- Puis un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre sur la carte, pour l'élève qui suit seul·e. Sans ce bloc, c'est le commentaire qui serait lu, sans ses lignes en italique.` : ''}
 - Les commandes de la carte dans un bloc ${F}ciel (une commande par ligne). Les étapes s'additionnent : chaque étape repart de la carte de la précédente ; \`focus\` ne vaut que pour son étape.
 
 Commandes :
