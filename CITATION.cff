@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this tool in teaching or research, please cite it as below."
+type: software
+title: "Constellation Lab"
+abstract: "Interactive teaching tool that turns stakeholders into a star map: each star's brightness shows its power, lines show relationships, influences and tensions; then the map tilts into 3D and reveals who really decides. Cinema mode replays ready-made scenarios step by step (negotiation, change management, fundraising, climate COP, Antigone, Macbeth, King Lear, Julius Caesar), with optional voice and subtitles; free mode edits any scene; scenarios are plain Markdown files that can be written with any AI. In French, English and Spanish. Runs in the browser, no install, no account."
+authors:
+  - family-names: Parlant
+    given-names: François
+    orcid: "https://orcid.org/0009-0002-8059-6408"
+version: "1.0.0"
+date-released: "2026-12-10"
+license: CC-BY-NC-SA-4.0
+repository-code: "https://github.com/edu-fpar/constellation-lab"
+url: "https://labs.fxparlant.net/constellation-lab/"
+keywords:
+  - stakeholder mapping
+  - negotiation
+  - management
+  - strategy
+  - literature
+  - storytelling
+  - education
+  - multilingual
