@@ -18,6 +18,10 @@ Ouvrir `index.html` dans un navigateur : en double-cliquant, ou servi par UwAmp 
 
 En ligne : https://labs.fxparlant.net/constellation-lab/
 
+## Ne garder que la carte
+
+Le petit **☰** discret, en haut à droite de la carte (ou la touche **H**), masque toute l'interface : barre, panneau, outils, lecteur. Il ne reste que le ciel, et le QR code s'il est affiché. Les touches continuent de marcher (→ ← pour les étapes, V, R, N). Un nouveau clic sur ☰, H ou Échap réaffiche tout.
+
 ## Liens et QR code
 
 Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adresse le suit au fil des étapes.

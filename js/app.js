@@ -367,7 +367,7 @@
       <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
       <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
       <h3>🎬 Mode cinéma</h3>
-      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>Q</kbd> ou ▦ QR : QR code de l'appli ou du scénario.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
+      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · <kbd>Q</kbd> ou ▦ QR : QR code de l'appli ou du scénario.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
       <h3>Faire deviner</h3>
       <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans 📚 Bibliothèque.</p>
       <h3>Format d'un scénario</h3>
@@ -439,6 +439,7 @@ focus V
       case 'lib-del': { const l = myLib(), x = l[+b.dataset.i]; if (x && confirm(`Retirer « ${x.title} » de votre bibliothèque ?`)) { l.splice(+b.dataset.i, 1); saveLib(l); } return openLibrary(); }
       case 'lib-keep': return keepInLibrary();
       case 'qr': return toggleQr();
+      case 'bare': return toggleBare();
       case 'copy-link': return copyLink();
       case 'names': return toggleNames();
       case 'lib-blank': closeModal(); App.md = Scen.EMPTY_MD; App.sc = null; if (loadScenario(Scen.EMPTY_MD, 0)) { setMode('cinema'); openEditor(); } return;
@@ -450,6 +451,11 @@ focus V
   });
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
+  function toggleBare(force) {
+    const on = force != null ? force : !document.body.classList.contains('bare');
+    document.body.classList.toggle('bare', on);
+    sky.padL = on ? 14 : (App.mode === 'libre' ? 70 : 14);
+  }
   function toggleFull() {
     const on = !document.body.classList.contains('full'); document.body.classList.toggle('full', on);
     if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
@@ -460,7 +466,7 @@ focus V
   /* ---------- Clavier ---------- */
   document.addEventListener('keydown', e => {
     if (e.target.matches('input, textarea, select')) { if (e.key === 'Escape') e.target.blur(); return; }
-    if (e.key === 'Escape') { if (!$('#modal').hidden) return closeModal(); if (document.body.classList.contains('full')) return toggleFull(); sky.pending = null; select(null); setTool('select'); return; }
+    if (e.key === 'Escape') { if (!$('#modal').hidden) return closeModal(); if (document.body.classList.contains('bare')) return toggleBare(false); if (document.body.classList.contains('full')) return toggleFull(); sky.pending = null; select(null); setTool('select'); return; }
     if (!$('#modal').hidden) return;
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
@@ -471,6 +477,7 @@ focus V
     if (k === 'f') return toggleFull();
     if (k === 'n') return toggleNames();
     if (k === 'q') return toggleQr();
+    if (k === 'h') return toggleBare();
     if (App.mode === 'cinema') {
       if (k === 'arrowright' || k === ' ' || k === 'pagedown') { e.preventDefault(); stopPlay(); goStep(App.step + 1); }
       else if (k === 'arrowleft' || k === 'pageup') { e.preventDefault(); stopPlay(); goStep(App.step - 1); }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="statut" content="proposé">
 <title>Constellation Lab · la carte du ciel des parties prenantes</title>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="libre">
 <header id="bar">
@@ -28,6 +28,7 @@
 
 <main id="main">
   <div id="stage">
+    <button id="burger" data-act="bare" title="Masquer l'interface : ne garder que la carte (H). Recliquer pour tout réafficher" aria-label="Masquer ou réafficher l'interface">☰</button>
     <canvas id="sky" aria-label="Carte du ciel des parties prenantes"></canvas>
     <div id="tools" class="only-libre" role="toolbar" aria-label="Outils">
       <button data-tool="select" class="on" title="Sélectionner et déplacer (S). En relief : glisser une étoile la monte ou la descend">↖</button>
@@ -60,8 +61,8 @@
 <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
 <div id="toast" hidden></div>
 <script src="vendor/qrcode.js"></script>
-<script src="js/scenario.js?v=17"></script>
-<script src="js/sky.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
+<script src="js/scenario.js?v=19"></script>
+<script src="js/sky.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 </body>
 </html>
