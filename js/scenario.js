@@ -381,29 +381,39 @@ relation V A
 focus V A
 \`\`\`
 
-## 2. Leur rayonnement
-Autour de chacun, des proches sont sous influence : juriste et commercial·e côté vente, contrôleur·euse et utilisateur·rice côté achat.
+## 2. Côté vente, son entourage
+Autour de la personne qui vend, deux proches sont sous influence : **juriste** et **commercial·e**.
 
-On dirait bien que l'influence part des deux personnes à la table…
-
-*Laissez la salle décrire la carte avant de passer à la suite.*
+On dirait bien que leur lumière vient de l'étoile à la table…
 
 \`\`\`voix
-Autour de chacune, des proches sont sous influence : le juriste et la commerciale côté vente, le contrôleur et l'utilisatrice côté achat. On dirait bien que l'influence part des deux personnes à la table.
+Côté vente, deux proches gravitent autour de la personne qui vend : le juriste et la commerciale. On dirait bien que leur lumière vient d'elle.
 \`\`\`
 
 \`\`\`ciel
 etoile VJ "Juriste" 18 35 eclat 2 hauteur 10 gauche
 etoile VC "Commercial·e" 20 72 eclat 2 hauteur 20 gauche
-etoile CG "Contrôleur·euse" 82 35 eclat 2 hauteur 10
-etoile UF "Utilisateur·rice" 80 72 eclat 2 hauteur 20
 influence VD -> VJ
 influence VD -> VC
+\`\`\`
+
+## 3. Côté achat, son entourage
+En face, même chose : **contrôleur·euse** et **utilisateur·rice** semblent tourner autour de la personne qui achète.
+
+*Laissez la salle décrire la carte avant de passer à la suite.*
+
+\`\`\`voix
+En face, même chose : le contrôleur et l'utilisatrice semblent tourner autour de la personne qui achète. On dirait bien que toute l'influence part des deux personnes à la table.
+\`\`\`
+
+\`\`\`ciel
+etoile CG "Contrôleur·euse" 82 35 eclat 2 hauteur 10
+etoile UF "Utilisateur·rice" 80 72 eclat 2 hauteur 20
 influence DG -> CG
 influence DG -> UF
 \`\`\`
 
-## 3. Et si la carte n'était pas plate ?
+## 4. Et si la carte n'était pas plate ?
 La carte bascule lentement. Regardez **sous** chacune des deux étoiles de la table.
 
 *Que voit-on ? Qui sont ces deux points ? Laissez chercher.*
@@ -416,7 +426,7 @@ Et si la carte n'était pas plate ? Regardez sous chacune des deux étoiles de l
 vue relief lente 8
 \`\`\`
 
-## 4. Côté vente : sa direction
+## 5. Côté vente : sa direction
 La lumière ne venait pas de la personne qui vend. Elle venait de **sa direction**, en coulisses : c'est elle qui fixe ses marges et qui influence son entourage.
 
 \`\`\`voix
@@ -429,7 +439,7 @@ relation V VD
 focus VD V
 \`\`\`
 
-## 5. Côté achat : qui décide
+## 6. Côté achat : qui décide
 Même chose en face : l'acheteur·euse porte la parole, mais **la personne qui décide** ne vient pas à la table. C'est elle qui rayonne sur le contrôleur·euse et sur l'utilisateur·rice.
 
 \`\`\`voix
@@ -442,7 +452,7 @@ relation A DG
 focus DG A
 \`\`\`
 
-## 6. Ce qu'on retient
+## 7. Ce qu'on retient
 - **Qui parle n'est pas toujours qui rayonne.** Vu de la table, la carte est plate : on confond la voix et la source.
 - Avant de négocier, cherchez la source : **qui décide ?** qui fixe les marges ? qui peut dire non après la réunion ?
 - Dans Nego Manga, c'est le jeton **« Qui décide ? »**.
