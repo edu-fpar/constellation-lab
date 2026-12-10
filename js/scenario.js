@@ -135,32 +135,42 @@
 
   /* ---------- Scénario markdown ---------- */
   const FENCE = /^(```|~~~)\s*(ciel|carte|scene|sc[eè]ne|actions|script|canevas)\s*$/i;
+  /* Bloc ```voix : le texte lu à voix haute et tapé en sous-titre (facultatif). */
+  const FENCE_V = /^(```|~~~)\s*(voix|voice|voz|narration|lecture)\s*$/i;
   S.parse = function (md) {
     const lines = md.replace(/\r/g, '').split('\n');
     const sc = { title: '', desc: '', steps: [], errors: [] };
-    let cur = null, inBlock = false, fence = '';
-    const newStep = title => { cur = { title, text: [], cmds: [] }; sc.steps.push(cur); };
+    let cur = null, inBlock = false, fence = '', kind = '';
+    const newStep = title => { cur = { title, text: [], cmds: [], voice: [] }; sc.steps.push(cur); };
     lines.forEach((ln, i) => {
       if (inBlock) {
         if (ln.trim().startsWith(fence)) { inBlock = false; return; }
+        if (kind === 'voix') { cur.voice.push(ln); return; }
         const c = ln.trim(); if (c && !c.startsWith('#') && !c.startsWith('//')) cur.cmds.push({ line: c, n: i + 1 });
         return;
       }
-      const m = ln.match(FENCE);
-      if (m) { if (!cur) newStep(''); inBlock = true; fence = m[1]; return; }
+      const m = ln.match(FENCE) || ln.match(FENCE_V);
+      if (m) { if (!cur) newStep(''); inBlock = true; fence = m[1]; kind = FENCE_V.test(ln) ? 'voix' : 'ciel'; return; }
       if (/^#\s+/.test(ln) && !sc.title && !cur) { sc.title = ln.replace(/^#\s+/, '').trim(); return; }
       if (/^##\s+/.test(ln)) { newStep(ln.replace(/^##\s+/, '').trim()); return; }
       if (!cur && /^>\s?/.test(ln) && !sc.desc) { sc.desc = ln.replace(/^>\s?/, '').trim(); return; }
       if (!cur) { if (ln.trim()) newStep(''); else return; }
       cur.text.push(ln);
     });
-    sc.steps.forEach(s => { s.text = s.text.join('\n').trim(); });
+    sc.steps.forEach(s => { s.text = s.text.join('\n').trim(); s.voice = s.voice.join('\n').trim(); });
     sc.steps = sc.steps.filter(s => s.title || s.text || s.cmds.length);
     // Vérification : on joue tout le scénario une fois.
     const st = S.empty();
     sc.steps.forEach(s => s.cmds.forEach(c => { const e = S.exec(st, c.line, {}); if (e) sc.errors.push(`ligne ${c.n} : ${e}`); }));
     return sc;
   };
+
+  /** Markdown → texte simple, pour la voix et les sous-titres. */
+  S.plain = md => String(md || '').split('\n').map(l => l.trim()).filter(Boolean)
+    .map(l => l.replace(/^#+\s*/, '').replace(/^[-*+]\s+/, '').replace(/^\d+[.)]\s+/, '').replace(/\*\*|__|\*|`/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))
+    .map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join(' ');
+  /** Texte lu pour une étape : le bloc voix, sinon le commentaire sans les lignes en italique (consignes à l'enseignant·e). */
+  S.spoken = st => st.voice ? S.plain(st.voice) : S.plain(String(st.text || '').split('\n').filter(l => !/^\s*[*_][^*_].*[*_]\s*$/.test(l)).join('\n'));
 
   /** État après l'étape i (cumulatif) et effets propres à l'étape. */
   S.stateAt = function (sc, i) {
@@ -213,6 +223,7 @@
     let md = `# ${title}\n` + (desc ? `> ${desc}\n` : '') + '\n';
     steps.forEach((s, i) => {
       md += `## ${s.title || 'Étape ' + (i + 1)}\n` + (s.text ? s.text.trim() + '\n' : '') + '\n';
+      if (s.voice) md += '```voix\n' + s.voice.trim() + '\n```\n\n';
       if (s.cmds.length) md += '```ciel\n' + s.cmds.join('\n') + '\n```\n\n';
     });
     return md.trim() + '\n';
@@ -251,6 +262,10 @@
 ## 1. Côté vente
 On ne vend jamais seul·e. **Sa direction** fixe les limites, **le ou la juriste** relit le contrat, **l'équipe commerciale** connaît le client.
 
+\`\`\`voix
+Côté vente, on ne négocie jamais seul. La direction fixe les limites, le ou la juriste relit le contrat, et l'équipe commerciale connaît le client.
+\`\`\`
+
 \`\`\`ciel
 titre Carte des parties prenantes
 etoile V "Vendeur·euse" 26 55 eclat 4 hauteur 55
@@ -268,6 +283,10 @@ focus V
 ## 2. En face, côté achat
 L'acheteur·euse est la personne qu'on voit. Mais derrière, **le contrôle de gestion** surveille le budget, et **les utilisateur·rices** vivront avec le logiciel tous les jours.
 
+\`\`\`voix
+En face, côté achat, on voit la personne qui achète. Mais derrière elle, le contrôle de gestion surveille le budget. Et les utilisateurs et utilisatrices vivront avec le logiciel tous les jours.
+\`\`\`
+
 \`\`\`ciel
 etoile A "Acheteur·euse" 71.9 60 eclat 3 hauteur 30
 etoile CG "Contrôleur·euse" 83.3 43.3 eclat 3 hauteur -60
@@ -283,6 +302,10 @@ focus A
 
 *Question pour la salle : qui, dans votre dernière négociation, décidait vraiment ?*
 
+\`\`\`voix
+La personne qui décide n'est pas à la table. C'est pourtant elle qui signera : son étoile est la plus brillante de la carte. Et vous, dans votre dernière négociation, qui décidait vraiment ?
+\`\`\`
+
 \`\`\`ciel
 etoile DG "Décideur·euse" 72.9 28.3 eclat 7 hauteur -25
 relation A DG
@@ -293,6 +316,10 @@ focus DG
 ## 4. Les lignes d'influence
 Les pointillés ne sont pas des relations officielles : ce sont des **influences**. La direction côté vente connaît celle côté achat ; le ou la juriste parle au contrôle de gestion.
 
+\`\`\`voix
+Les pointillés ne sont pas des relations officielles : ce sont des influences. La direction côté vente connaît celle côté achat, et le ou la juriste parle au contrôle de gestion.
+\`\`\`
+
 \`\`\`ciel
 influence VD -> DG
 influence V -> A
@@ -301,6 +328,10 @@ influence VJ -> CG
 
 ## 5. Un nouvel entrant
 Une comète traverse la carte : **un concurrent** vient d'être invité à présenter son offre. Les éclats vont bouger.
+
+\`\`\`voix
+Une comète traverse la carte : un concurrent vient d'être invité à présenter son offre. Les éclats vont bouger.
+\`\`\`
 
 \`\`\`ciel
 comete NV "Nouvel entrant" 49 20 angle -28
@@ -316,6 +347,10 @@ La carte n'était pas plate. La **hauteur** de chaque étoile, c'est son *intér
 
 **Stratégie** : faire porter le dossier par les utilisateur·rices auprès de la personne qui décide.
 
+\`\`\`voix
+La carte n'était pas plate. La hauteur de chaque étoile, c'est son intérêt à conclure. La personne qui décide brille, mais elle est en bas : elle n'a pas besoin de cet accord. Les utilisateurs brillent peu, mais ils sont tout en haut : ce sont eux qui le veulent. La stratégie : leur faire porter le dossier auprès de la personne qui décide.
+\`\`\`
+
 \`\`\`ciel
 vue relief
 rotation oui
@@ -329,6 +364,10 @@ rotation oui
 Vendeur·euse et acheteur·euse se font face. Deux étoiles brillent sur la carte.
 
 *Question pour la salle : dans cette négociation, qui a le pouvoir ?*
+
+\`\`\`voix
+Côté vente et côté achat, deux personnes se font face. Deux étoiles brillent sur la carte. Dans cette négociation, qui a le pouvoir ?
+\`\`\`
 
 \`\`\`ciel
 titre Les sources cachées
@@ -349,6 +388,10 @@ On dirait bien que l'influence part des deux personnes à la table…
 
 *Laissez la salle décrire la carte avant de passer à la suite.*
 
+\`\`\`voix
+Autour de chacune, des proches sont sous influence : le juriste et la commerciale côté vente, le contrôleur et l'utilisatrice côté achat. On dirait bien que l'influence part des deux personnes à la table.
+\`\`\`
+
 \`\`\`ciel
 etoile VJ "Juriste" 18 35 eclat 2 hauteur 10 gauche
 etoile VC "Commercial·e" 20 72 eclat 2 hauteur 20 gauche
@@ -365,12 +408,20 @@ La carte bascule lentement. Regardez **sous** chacune des deux étoiles de la ta
 
 *Que voit-on ? Qui sont ces deux points ? Laissez chercher.*
 
+\`\`\`voix
+Et si la carte n'était pas plate ? Regardez sous chacune des deux étoiles de la table. Que voit-on ? Qui sont ces deux points ?
+\`\`\`
+
 \`\`\`ciel
 vue relief lente 8
 \`\`\`
 
 ## 4. Côté vente : sa direction
 La lumière ne venait pas de la personne qui vend. Elle venait de **sa direction**, en coulisses : c'est elle qui fixe ses marges et qui influence son entourage.
+
+\`\`\`voix
+La lumière ne venait pas de la personne qui vend. Elle venait de sa direction, en coulisses. C'est elle qui fixe les marges, et qui influence tout son entourage.
+\`\`\`
 
 \`\`\`ciel
 montre VD
@@ -380,6 +431,10 @@ focus VD V
 
 ## 5. Côté achat : qui décide
 Même chose en face : l'acheteur·euse porte la parole, mais **la personne qui décide** ne vient pas à la table. C'est elle qui rayonne sur le contrôleur·euse et sur l'utilisateur·rice.
+
+\`\`\`voix
+Même chose en face. La personne qui achète porte la parole, mais celle qui décide ne vient pas à la table. C'est elle qui rayonne sur le contrôleur et sur l'utilisatrice.
+\`\`\`
 
 \`\`\`ciel
 montre DG
@@ -391,6 +446,10 @@ focus DG A
 - **Qui parle n'est pas toujours qui rayonne.** Vu de la table, la carte est plate : on confond la voix et la source.
 - Avant de négocier, cherchez la source : **qui décide ?** qui fixe les marges ? qui peut dire non après la réunion ?
 - Dans Nego Manga, c'est le jeton **« Qui décide ? »**.
+
+\`\`\`voix
+Qui parle n'est pas toujours qui rayonne. Vue de la table, la carte est plate : on confond la voix et la source. Avant de négocier, cherchez la source. Qui décide ? Qui fixe les marges ? Qui peut dire non après la réunion ?
+\`\`\`
 
 \`\`\`ciel
 rotation oui

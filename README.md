@@ -18,6 +18,29 @@ Ouvrir `index.html` dans un navigateur : en double-cliquant, ou servi par UwAmp 
 
 En ligne : https://labs.fxparlant.net/constellation-lab/
 
+## Voix et sous-titres
+
+Pour l'élève qui suit seul·e un scénario. En classe, c'est l'enseignant·e qui commente : par défaut, la voix est coupée.
+
+- **🔊** (dans le lecteur du cinéma) : lire le commentaire à voix haute, sous-titres tapés en direct sur la carte, choix de la voix parmi celles du navigateur, vitesse, « Essayer ». Le choix est gardé dans le navigateur.
+- Les sous-titres peuvent servir seuls, sans voix : le texte s'écrit à vitesse de lecture.
+- En **lecture continue**, une étape dure le temps de sa voix (et de sa bascule), puis une courte pause.
+- **Lien avec la voix** : `&voix=1` (case à cocher dans ↗ Partager). Les navigateurs ne parlent qu'après un geste : la page s'ouvre sur un bouton « ▶ Lancer », puis le scénario se lit seul.
+- Les voix dépendent de l'appareil. Sur Edge, les voix « Natural » sont les plus naturelles (elles demandent une connexion). Rien n'est envoyé par l'appli.
+
+Le texte lu se place dans un bloc `voix` de l'étape :
+
+````markdown
+## 4. Côté vente : sa direction
+La lumière ne venait pas de la personne qui vend… (commentaire affiché dans le panneau)
+
+```voix
+La lumière ne venait pas de la personne qui vend. Elle venait de sa direction, en coulisses.
+```
+````
+
+Sans bloc `voix`, c'est le commentaire qui est lu, sans ses lignes en italique (les consignes à l'enseignant·e, comme « Laissez chercher. »). Le bloc `voix` sert aussi à écrire pour l'oreille : la synthèse vocale lit mal l'écriture inclusive (« vendeur·euse »).
+
 ## Ne garder que la carte
 
 Le petit **☰** discret, en haut à droite de la carte (ou la touche **H**), masque toute l'interface : barre, panneau, outils, lecteur. Il ne reste que le ciel, et le QR code s'il est affiché. Les touches continuent de marcher (→ ← pour les étapes, V, R, N). Un nouveau clic sur ☰, H ou Échap réaffiche tout.

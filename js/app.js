@@ -9,7 +9,10 @@
 
   const sky = new Sky($('#sky'));
   const SITE = 'https://labs.fxparlant.net/constellation-lab/', QRKEY = 'constellation-lab-qr';
-  const App = { lang: 'fr', scId: null, packed: null, mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
+  const VKEY = 'constellation-lab-voix';
+  const VS = Object.assign({ voice: false, subs: false, uri: '', rate: 1 }, (() => { try { return JSON.parse(localStorage.getItem(VKEY) || '{}'); } catch (e) { return {}; } })());
+  const saveVS = () => { try { localStorage.setItem(VKEY, JSON.stringify(VS)); } catch (e) {} };
+  const App = { urlVoice: false, shareVoice: false, narr: null, lang: 'fr', scId: null, packed: null, mode: 'libre', state: null, undo: [], redo: [], tool: 'select', sel: null, rec: [], md: Scen.EXAMPLE, sc: null, step: 0, playing: false, timer: null };
   window.CL = { sky, App };
 
   /* ---------- Mémoire ---------- */
@@ -241,10 +244,39 @@
     const fwd = i === App.step + 1; App.step = i;
     const r = Scen.stateAt(sc, i);
     sky.setState(r.state, { stagger: fwd, focus: r.focus, instant: !!instant, viewDur: fwd ? r.viewDur : null });
-    syncViewButtons(); renderCinema(); save(); syncUrl();
+    syncViewButtons(); renderCinema(); save(); syncUrl(); narrate();
+  }
+  /* ---------- Voix et sous-titres ---------- */
+  let narrator = null;
+  function narrate() {
+    if (!narrator) { narrator = new Narrator($('#subs')); narrator.onError = () => toast('🔇 Le navigateur a refusé la voix : les sous-titres continuent seuls.'); }
+    const s = App.mode === 'cinema' && App.sc && App.sc.steps[App.step];
+    if (!s || (!VS.voice && !VS.subs)) { narrator.stop(); narrator.hide(); App.narr = null; return; }
+    App.narr = narrator.start(Scen.spoken(s), { voice: VS.voice, subs: VS.subs, uri: VS.uri, rate: VS.rate, lang: App.lang });
+  }
+  function stopNarration() { if (narrator) { narrator.stop(); narrator.hide(); } App.narr = null; }
+  function syncVoiceBtn() { const b = $('#voicebtn'); if (b) { b.textContent = VS.voice ? '🔊' : VS.subs ? '💬' : '🔇'; b.classList.toggle('on', VS.voice || VS.subs); } }
+  function openVoice() {
+    const vs = Voice.list(App.lang), cur = Voice.pick(VS.uri, App.lang);
+    modal(`<h2>🔊 Voix et sous-titres</h2>
+      <p class="mute">Pour les élèves qui suivent seul·es un scénario. En classe, c'est vous qui commentez : laissez plutôt coupé.</p>
+      <label class="chk"><input type="checkbox" id="vs-voice"${VS.voice ? ' checked' : ''}${Voice.ok ? '' : ' disabled'}> Lire le commentaire à voix haute${Voice.ok ? '' : ' <small class="mute">(ce navigateur n\'a pas de voix)</small>'}</label>
+      <label class="chk"><input type="checkbox" id="vs-subs"${VS.subs ? ' checked' : ''}> Sous-titres tapés en direct, sur la carte</label>
+      <label class="f">Voix</label>
+      ${vs.length ? `<select id="vs-uri">${vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${v.localService ? '' : ' · en ligne'}</option>`).join('')}</select>` : '<p class="mute">Aucune voix en français sur cet appareil (ou pas encore chargée) : la voix par défaut sera utilisée.</p>'}
+      <label class="f">Vitesse : <span id="vs-rv">${VS.rate.toFixed(2).replace('.', ',')}</span></label><input type="range" id="vs-rate" min="0.7" max="1.4" step="0.05" value="${VS.rate}">
+      <div class="row"><button data-act="vs-try"${Voice.ok ? '' : ' disabled'}>▶ Essayer</button><button class="primary" data-act="vs-step">🔁 Relire l'étape</button></div>
+      <p class="mute" style="margin-top:12px">Les voix viennent du navigateur et du système : sur Edge, les voix « Natural » sont les plus naturelles (elles demandent une connexion). Pour un lien qui démarre avec la voix, cochez l'option dans ↗ Partager.</p>`);
+    const upd = () => { VS.voice = $('#vs-voice').checked; VS.subs = $('#vs-subs').checked; const u = $('#vs-uri'); if (u) VS.uri = u.value; VS.rate = +$('#vs-rate').value; $('#vs-rv').textContent = VS.rate.toFixed(2).replace('.', ','); saveVS(); syncVoiceBtn(); };
+    ['#vs-voice', '#vs-subs', '#vs-uri', '#vs-rate'].forEach(s => { const e = $(s); if (e) e.addEventListener('input', upd); });
+  }
+  Voice.onChange(() => { if ($('#vs-uri') === null && $('#vs-voice') && Voice.list(App.lang).length) openVoice(); });
+  function startOverlay() {
+    const o = $('#start'); o.hidden = false;
+    o.querySelector('button').onclick = () => { o.hidden = true; narrate(); if (!App.playing) play(true); };
   }
   function setMode(m) {
-    stopPlay(); App.mode = m; document.body.classList.toggle('cinema', m === 'cinema'); document.body.classList.toggle('libre', m === 'libre');
+    stopPlay(); stopNarration(); App.mode = m; document.body.classList.toggle('cinema', m === 'cinema'); document.body.classList.toggle('libre', m === 'libre');
     $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     sky.pending = null; sky.sel = null; sky.focus = null; sky.padL = m === 'libre' ? 70 : 14; sky.editing = m === 'libre'; hint('');
     if (m === 'cinema') {
@@ -256,14 +288,23 @@
     }
     save(); syncUrl();
   }
-  function play() {
-    if (App.playing) return stopPlay(); App.playing = true; $('#playbtn').textContent = '⏸ Pause';
-    if (App.step >= App.sc.steps.length - 1) goStep(0);
-    const tick = () => { if (!App.playing) return; if (App.step >= App.sc.steps.length - 1) return stopPlay(); goStep(App.step + 1); App.timer = setTimeout(tick, dur()); };
+  function play(keep) {
+    if (App.playing) { stopPlay(); stopNarration(); return; }
+    App.playing = true; $('#playbtn').innerHTML = '⏸<span class="lbl"> Pause</span>'; const tok = App.playTok = (App.playTok || 0) + 1;
+    if (App.step >= App.sc.steps.length - 1) goStep(0); else if (!keep) narrate();
+    const sleep = ms => new Promise(res => { App.timer = setTimeout(res, ms); });
     const dur = () => 4500 + Math.min(9000, (App.sc.steps[App.step].text || '').length * 35);
-    App.timer = setTimeout(tick, dur());
+    // Une étape dure le temps de sa voix (ou de ses sous-titres) et de sa bascule ; sans voix ni sous-titres, une durée calculée.
+    const wait = () => { const v = Scen.stateAt(App.sc, App.step).viewDur; return Promise.all([App.narr || sleep(dur()), new Promise(res => setTimeout(res, (v || 0) * 1000))]); };
+    const loop = async () => {
+      await wait(); if (!App.playing || tok !== App.playTok) return;
+      await sleep(App.narr ? 1400 : 0); if (!App.playing || tok !== App.playTok) return;
+      if (App.step >= App.sc.steps.length - 1) return stopPlay();
+      goStep(App.step + 1); loop();
+    };
+    loop();
   }
-  function stopPlay() { App.playing = false; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.textContent = '⏵ Lecture'; }
+  function stopPlay() { App.playing = false; App.playTok = (App.playTok || 0) + 1; clearTimeout(App.timer); const b = $('#playbtn'); if (b) b.innerHTML = '⏵<span class="lbl"> Lecture</span>'; }
   function startReplay(md) { if (!loadScenario(md, 0)) return; App.step = 0; setMode('cinema'); }
 
   /* ---------- Liens et QR code ----------
@@ -281,10 +322,11 @@
   }
   /** Lien relatif ; step (0, 1…) ajoute l'étape ; null = le scénario depuis le début. */
   /** Lien du scénario en cours (step : étape 0, 1… ou null) ; null s'il n'y a pas de scénario partageable. */
-  function scQuery(step) {
+  function scQuery(step, voice = App.urlVoice) {
     if (App.mode !== 'cinema' || !App.sc || !(App.scId || App.packed)) return null;
     const p = new URLSearchParams(); if (App.scId) p.set('scenario', App.scId); p.set('lang', App.lang);
     if (step != null) p.set('etape', step + 1);
+    if (voice) p.set('voix', '1');
     return '?' + p.toString() + (App.scId ? '' : '#scenario=' + App.packed);
   }
   const appQuery = () => '?lang=' + App.lang;
@@ -298,7 +340,7 @@
     renderQr();
   }
   function qrTarget() {
-    const sq = localStorage.getItem(QRKEY + '-quoi') !== 'appli' && scQuery(null);
+    const sq = localStorage.getItem(QRKEY + '-quoi') !== 'appli' && scQuery(null, App.shareVoice);
     if (sq && (SITE + sq).length <= 1800) return { url: SITE + sq, what: 'ce scénario' };
     return { url: SITE + appQuery(), what: "l'appli", note: sq ? 'scénario trop long pour un QR code' : '' };
   }
@@ -319,10 +361,10 @@
   /* Menu Partager : les liens (appli, scénario, étape) et les QR codes (appli, scénario). */
   function shareLinks() {
     const title = App.sc ? App.sc.title : 'Constellation Lab', L = [{ k: 'appli', label: "🌌 L'appli", sub: 'Constellation Lab, en mode libre', url: SITE + appQuery() }];
-    const sq = scQuery(null);
+    const sq = scQuery(null, App.shareVoice);
     if (sq) {
       L.push({ k: 'scenario', label: '🎬 Ce scénario', sub: `« ${title} », depuis le début`, url: SITE + sq });
-      L.push({ k: 'etape', label: `📍 Cette étape (${App.step + 1})`, sub: (App.sc.steps[App.step] || {}).title || '', url: SITE + scQuery(App.step) });
+      L.push({ k: 'etape', label: `📍 Cette étape (${App.step + 1})`, sub: (App.sc.steps[App.step] || {}).title || '', url: SITE + scQuery(App.step, App.shareVoice) });
     }
     return L;
   }
@@ -332,7 +374,7 @@
     modal(`<h2>↗ Partager</h2>
       <ul class="share">${L.map((x, i) => `<li><div class="t"><b>${x.label}</b><span class="mute">${esc(x.sub)}</span><code>${esc(x.url.length > 160 ? x.url.slice(0, 160) + '…' : x.url)}</code></div>
         <div class="b"><button data-act="sh-copy" data-i="${i}">📋 Copier</button>${navigator.share ? `<button data-act="sh-native" data-i="${i}">↗ Envoyer…</button>` : ''}</div></li>`).join('')}</ul>
-      ${App.mode !== 'cinema' ? '<p class="mute">Pour partager un scénario ou une étape, passez en mode 🎬 Cinéma.</p>' : ''}
+      ${App.mode !== 'cinema' ? '<p class="mute">Pour partager un scénario ou une étape, passez en mode 🎬 Cinéma.</p>' : `<label class="chk"><input type="checkbox" data-act="sh-voice"${App.shareVoice ? ' checked' : ''}> 🔊 Liens et QR code avec la voix et les sous-titres <small class="mute">(l'élève touche « ▶ Lancer » et le scénario se lit seul)</small></label>`}
       <h3>QR code</h3>
       ${qrs.length > 1 ? `<nav class="seg">${qrs.map(x => `<button data-act="sh-qr" data-k="${x.k}" class="${x === cur ? 'on' : ''}">${x.label}</button>`).join('')}</nav>` : ''}
       <div class="share-qr">${tooLong ? '<p class="mute">Ce scénario est trop long pour un QR code : partagez son lien, ou gardez-le dans la bibliothèque et exportez-le.</p>' : qrSvg(cur.url)}</div>
@@ -390,7 +432,7 @@
       <li><strong>🧊 Relief</strong> : glisser pour faire pivoter, molette pour zoomer, glisser une étoile pour la monter ou la descendre ; <strong>⟳</strong> : rotation continue.</li>
       <li><strong>📸 Ajouter l'état actuel comme étape</strong> : chaque photo devient une étape du mode cinéma.</li></ul>
       <h3>🎬 Mode cinéma</h3>
-      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · ↗ Partager : liens de l'appli, du scénario et de l'étape, QR codes · <kbd>Q</kbd> : QR code dans le coin de la carte.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
+      <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · 🔊 : voix et sous-titres tapés (bloc <code>voix</code> dans un scénario) · ↗ Partager : liens de l'appli, du scénario et de l'étape, QR codes · <kbd>Q</kbd> : QR code dans le coin de la carte.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
       <h3>Faire deviner</h3>
       <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans 📚 Bibliothèque.</p>
       <h3>Format d'un scénario</h3>
@@ -452,6 +494,10 @@ focus V
       case 'prev': stopPlay(); return goStep(App.step - 1);
       case 'next': stopPlay(); return goStep(App.step + 1);
       case 'play': return play();
+      case 'voice': return openVoice();
+      case 'vs-try': return Voice.say('Voici la voix de Constellation Lab.', { uri: VS.uri, rate: VS.rate, lang: App.lang }, {});
+      case 'vs-step': closeModal(); return App.playing ? null : narrate();
+      case 'sh-voice': App.shareVoice = b.checked; $('#qr').dataset.url = ''; renderQr(); return openShare(($('nav.seg button.on') || {}).dataset ? $('nav.seg button.on').dataset.k : 'scenario');
       case 'full': return toggleFull();
       case 'to-libre': { const r = Scen.stateAt(App.sc, App.step).state; App.undo.push(Scen.clone(App.state)); App.state = r; App.sel = null; setMode('libre'); toast('La carte de cette étape est reprise en mode libre (↶ pour revenir).'); return; }
       case 'md-apply': { const md = $('#mdedit').value; if (loadScenario(md, App.step)) { closeModal(); if (App.mode !== 'cinema') setMode('cinema'); else { sky.disp = { stars: {}, links: {}, comets: {}, texts: {} }; goStep(App.step); } } return; }
@@ -528,6 +574,7 @@ focus V
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
   document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dropping'); const f = e.dataTransfer.files[0]; if (f) f.text().then(openText); });
 
+  syncVoiceBtn();
   $('#qr').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.classList.toggle('big'); });
 
   /* ---------- Démarrage ---------- */
@@ -537,14 +584,18 @@ focus V
   const lg = (qs.get('lang') || qs.get('langue') || '').toLowerCase().slice(0, 2);
   App.lang = Scen.LANGS.includes(lg) ? lg : 'fr'; document.documentElement.lang = App.lang;
   if (App.lang !== 'fr') setTimeout(() => toast(App.lang === 'en' ? 'English version coming soon: the interface is in French for now.' : 'Versión en español próximamente: por ahora la interfaz está en francés.'), 600);
+  App.urlVoice = qs.get('voix') === '1' || qs.get('voice') === '1' || qs.get('voz') === '1';
+  if (App.urlVoice) { VS.voice = Voice.ok; VS.subs = true; }
   const etape = Math.max(0, (parseInt(qs.get('etape') || qs.get('step') || qs.get('paso'), 10) || 1) - 1);
   const ex = Scen.example(qs.get('scenario'), App.lang), packed = (location.hash.match(/scenario=([\w-]+)/) || [])[1];
   if (ex) { loadScenario(ex, etape); setMode('cinema'); }
   else if (packed) {
     sky.setState(App.state, { instant: true }); renderSide();
-    unpack(packed).then(md => { if (loadScenario(md, etape)) setMode('cinema'); }).catch(() => toast('⚠ Ce lien ne contient pas un scénario lisible.'));
+    unpack(packed).then(md => { if (loadScenario(md, etape)) { setMode('cinema'); if (App.urlVoice) { stopNarration(); startOverlay(); } } }).catch(() => toast('⚠ Ce lien ne contient pas un scénario lisible.'));
   }
   else if (qs.has('cinema') || qs.get('mode') === 'cinema') { loadScenario(qs.get('exemple') != null ? Scen.EXAMPLE : App.md, 0); setMode('cinema'); }
   else if (saved && saved.mode === 'cinema') { loadScenario(App.md, saved.step || 0); setMode('cinema'); }
   else { sky.setState(App.state, { instant: true }); sky.setView(App.state.view, App.state.spin); syncViewButtons(); renderSide(); syncUrl(); }
+  // Le navigateur ne parle qu'après un geste : la voix démarre par « ▶ Lancer ».
+  if (App.mode === 'cinema' && VS.voice) { stopNarration(); startOverlay(); }
 })();

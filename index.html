@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="statut" content="proposé">
 <title>Constellation Lab · la carte du ciel des parties prenantes</title>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body class="libre">
 <header id="bar">
@@ -44,13 +44,16 @@
     </div>
     <div id="hint" aria-live="polite"></div>
     <div id="qr" hidden title="Cliquer pour agrandir"></div>
+    <div id="subs" class="only-cinema" aria-live="polite"></div>
+    <div id="start" hidden><button>▶ Lancer<small>avec la voix et les sous-titres</small></button></div>
     <div id="player" class="only-cinema">
       <button data-act="first" title="Première étape">⏮</button>
       <button data-act="prev" title="Étape précédente (←)">◀</button>
       <span id="stepno">1 / 1</span>
       <button data-act="next" title="Étape suivante (→ ou Espace)">▶</button>
-      <button data-act="play" id="playbtn" title="Lecture continue">⏵ Lecture</button>
-      <button data-act="names" id="namesbtn" title="Révéler ou masquer les noms cachés (N)">👁 Noms</button>
+      <button data-act="play" id="playbtn" title="Lecture continue">⏵<span class="lbl"> Lecture</span></button>
+      <button data-act="voice" id="voicebtn" title="Voix et sous-titres">🔇</button>
+      <button data-act="names" id="namesbtn" title="Révéler ou masquer les noms cachés (N)">👁<span class="lbl"> Noms</span></button>
       <button data-act="full" title="Plein écran (F)">⛶</button>
     </div>
   </div>
@@ -61,8 +64,9 @@
 <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
 <div id="toast" hidden></div>
 <script src="vendor/qrcode.js"></script>
-<script src="js/scenario.js?v=23"></script>
-<script src="js/sky.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/scenario.js?v=26"></script>
+<script src="js/voice.js?v=26"></script>
+<script src="js/sky.js?v=26"></script>
+<script src="js/app.js?v=26"></script>
 </body>
 </html>
