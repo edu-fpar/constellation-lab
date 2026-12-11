@@ -6,6 +6,7 @@
 
 - [Instructions for an AI (English)](https://labs.fxparlant.net/constellation-lab/docs/instructions-ia.en.md): how to turn a theme, a course or notes into a scenario, with the full format and a worked example
 - [Instructions pour une IA (français)](https://labs.fxparlant.net/constellation-lab/docs/instructions-ia.fr.md)
+- [Scenario format (technical reference)](https://labs.fxparlant.net/constellation-lab/docs/format-scenario.en.md)
 - [Instrucciones para una IA (español)](https://labs.fxparlant.net/constellation-lab/docs/instructions-ia.es.md)
 
 ## Examples

@@ -853,6 +853,7 @@ rotation oui
     }
   };
   S.AI_LANGS = Object.keys(AI);
+  S.AI = AI;   // textes de la demande, repris par docs/construire-docs.mjs (format-scenario.*.md)
   S.aiPrompt = function (o) {
     o = Object.assign({ etapes: 6, voix: true, deviner: true, valider: true }, o || {});
     const L = AI[o.lang] ? o.lang : 'fr', t = AI[L], F = '```';

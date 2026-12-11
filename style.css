@@ -91,6 +91,9 @@ button.primary { background: rgba(217,184,106,.2); border-color: var(--gold); co
 #modal .close { position: absolute; right: 12px; top: 12px; border: 0; font-size: 18px; color: var(--mute); }
 #modal h2 { color: var(--gold); font-weight: normal; letter-spacing: 3px; text-transform: uppercase; font-size: 16px; margin: 0 0 14px; }
 #modal h3 { font-weight: normal; color: #fff; margin: 18px 0 6px; }
+#modal blockquote.phrase { margin: 8px 0; padding: 10px 14px; border-left: 3px solid #e8c56a; background: #071029; border-radius: 4px; font-style: italic; color: #f3ecd8; overflow-wrap: anywhere; }
+#modal a { color: #e8c56a; }
+#modal button.lnk { background: none; border: 0; padding: 0; color: #e8c56a; text-decoration: underline; cursor: pointer; font: inherit; }
 #modal code, #modal pre { font: 13px Consolas, monospace; background: #071029; border-radius: 4px; padding: 1px 5px; }
 #modal pre { padding: 10px 12px; overflow-x: auto; border: 1px solid var(--gold-soft); }
 #modal kbd { font: 12px Consolas, monospace; border: 1px solid var(--gold-soft); border-radius: 4px; padding: 0 5px; }

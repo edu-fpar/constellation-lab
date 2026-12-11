@@ -59,6 +59,19 @@ for (const L of ['fr', 'en', 'es']) {
   fs.writeFileSync(path.join(RACINE, 'docs', `instructions-ia.${L}.md`), md);
 }
 
+// Doc technique du format (lien « format des scénarios » de l'aide), à partir des mêmes textes que la demande.
+const FMTX = {
+  fr: { t: "Constellation Lab : format d'un scénario", i: "Un scénario est un fichier texte en markdown (`.md`) : on l'ouvre ou on le colle dans l'appli (📚 Bibliothèque), qui le joue étape par étape. Pour le faire écrire par une IA, voir [instructions-ia.fr.md](instructions-ia.fr.md).", kw: "Les mots-clés des commandes et les noms de blocs (`ciel`, `voix`) restent en français ; tout ce qui est entre guillemets, les titres et les textes sont dans la langue du scénario.", s: 'Structure', c: 'Commandes', v: "Vérifier un fichier : `node outils/verifier.mjs mon-scenario.md`." },
+  en: { t: 'Constellation Lab: scenario format', i: 'A scenario is a Markdown text file (`.md`): open it or paste it in the app (📚 Library), which plays it step by step. To have an AI write it, see [instructions-ia.en.md](instructions-ia.en.md).', kw: null, s: 'Structure', c: 'Commands', v: 'Check a file: `node outils/verifier.mjs my-scenario.md`.' },
+  es: { t: 'Constellation Lab: formato de un escenario', i: 'Un escenario es un archivo de texto markdown (`.md`): se abre o se pega en la aplicación (📚 Biblioteca), que lo reproduce paso a paso. Para que lo escriba una IA, véase [instructions-ia.es.md](instructions-ia.es.md).', kw: null, s: 'Estructura', c: 'Comandos', v: 'Comprobar un archivo: `node outils/verifier.mjs mi-escenario.md`.' }
+};
+for (const L of ['fr', 'en', 'es']) {
+  const a = S.AI[L], x = FMTX[L], F = '```';
+  const ex = L === 'fr' ? S.TWIST : S.example('sources-cachees', L);
+  const md = `# ${x.t}\n\n${x.i}\n\n${x.kw || a.kw}\n\n## ${x.s}\n\n${[a.head, a.step, a.stepv(F), a.cmds(F)].map(y => '- ' + y).join('\n')}\n\n## ${x.c}\n\n${a.list.replace(/^[^\n]*\n/, '')}\n\n## ${a.ex}\n\n${F}\`markdown\n${ex.trim()}\n${F}\`\n\n${x.v}\n`;
+  fs.writeFileSync(path.join(RACINE, 'docs', `format-scenario.${L}.md`), md);
+}
+
 fs.writeFileSync(path.join(RACINE, 'llms.txt'), `# Constellation Lab
 
 > A browser-based teaching tool that turns the actors of a situation into a star map: brightness shows apparent power, lines show relationships, influences and tensions, and the map tilts into 3D to reveal a second dimension (height). Scenarios are plain Markdown files played step by step in front of a class. Interface in French, English and Spanish.
@@ -67,6 +80,7 @@ fs.writeFileSync(path.join(RACINE, 'llms.txt'), `# Constellation Lab
 
 - [Instructions for an AI (English)](${SITE}docs/instructions-ia.en.md): how to turn a theme, a course or notes into a scenario, with the full format and a worked example
 - [Instructions pour une IA (français)](${SITE}docs/instructions-ia.fr.md)
+- [Scenario format (technical reference)](${SITE}docs/format-scenario.en.md)
 - [Instrucciones para una IA (español)](${SITE}docs/instrucciones-ia.es.md)
 
 ## Examples
@@ -108,4 +122,4 @@ try {   // paquet .skill (zip) à côté du dossier
   fs.rmSync(SK + '.skill', { force: true });
   execFileSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${SK}' -DestinationPath '${SK}.zip' -Force; Move-Item -Force '${SK}.zip' '${SK}.skill'`]);
 } catch (e) { console.warn('paquet .skill non créé :', e.message); }
-console.log('ok : docs/instructions-ia.{fr,en,es}.md, llms.txt, skill/constellation-lab-scenario');
+console.log('ok : docs/instructions-ia.{fr,en,es}.md, docs/format-scenario.{fr,en,es}.md, llms.txt, skill/constellation-lab-scenario');

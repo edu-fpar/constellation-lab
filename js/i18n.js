@@ -132,10 +132,24 @@
       // IA
       "Décrivez votre cas, copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). Elle contient le format des scénarios et un exemple complet. Collez ensuite sa réponse en bas : elle se joue aussitôt.": 'Describe your case, copy the request and paste it into the AI of your choice (Claude, ChatGPT, Le Chat…). It contains the scenario format and a complete example. Then paste its answer below: it plays right away.',
       "Collez votre thème et vos contenus (cours, notes, réflexions, texte étudié, cas), copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). L'IA propose d'abord ses choix d'interprétation (éclat, hauteur, étoiles cachées) ; une fois validés, elle écrit le scénario. Collez ensuite sa réponse en bas : elle se joue aussitôt.": "Paste your theme and your content (course, notes, reflections, text studied, case), copy the request and paste it into the AI of your choice (Claude, ChatGPT, Le Chat…). The AI first proposes its interpretive choices (brightness, height, hidden stars); once you approve them, it writes the scenario. Then paste its answer below: it plays at once.",
+      "🤖 Avec une IA": "🤖 With an AI",
+      "Votre cours, vos notes ou un texte étudié deviennent un scénario : l'IA propose ses choix, vous validez, elle écrit ; vous collez sa réponse ici.": "Your course, your notes or a text you study become a scenario: the AI proposes its choices, you approve, it writes; you paste its answer here.",
+      "Fichiers": "Files",
+      "Ou, si votre IA ouvre les liens, donnez-lui cette phrase avec votre contenu :": "Or, if your AI opens links, give it this sentence with your content:",
+      "Lis {u} et, à partir du contenu ci-joint, propose-moi d'abord tes choix d'interprétation (éclat, hauteur, étoiles cachées), puis écris un scénario Constellation Lab.": "Read {u} and, from the attached content, first propose your interpretive choices (brightness, height, hidden stars), then write a Constellation Lab scenario.",
+      "📋 Copier la phrase": "📋 Copy the sentence",
+      "🤖 Créer un scénario avec une IA": "🤖 Create a scenario with an AI",
+      "Donnez cette phrase à votre IA (Claude, ChatGPT, Le Chat…), avec votre contenu : cours, notes, réflexions, texte étudié, cas. Elle propose d'abord ses choix, vous validez, puis elle écrit le scénario. Collez sa réponse dans 📚 Bibliothèque › 🤖 : il se joue aussitôt.": "Give this sentence to your AI (Claude, ChatGPT, Le Chat…), with your content: course, notes, reflections, text studied, case. It first proposes its choices, you approve, then it writes the scenario. Paste its answer in 📚 Library › 🤖: it plays at once.",
+      "Si votre IA n'ouvre pas les liens, {b} copie la demande complète.": "If your AI does not open links, {b} copies the full request.",
+      "Doc technique :": "Technical docs:",
+      "format des scénarios": "scenario format",
+      "demande complète pour une IA": "full request for an AI",
+      "skill Claude": "Claude skill",
+      "vérificateur": "verifier",
+      "📋 Phrase copiée : collez-la dans votre IA, avec votre contenu": "📋 Sentence copied: paste it into your AI, with your content",
       '1. Votre thème et vos contenus': '1. Your theme and your content',
       "Ex. : Antigone de Sophocle, pour une classe de première ; je veux faire sentir le conflit entre deux lois. Ou : le passage à un nouveau logiciel dans une PME, cours de conduite du changement. Collez aussi vos notes, votre cours, un extrait…": "E.g. Sophocles' Antigone, for a class of 16-year-olds; I want them to feel the conflict between two laws. Or: an SME switching to new software, in a change management course. Paste your notes, your course, an extract too…",
       'Faire deviner (étoiles cachées)': 'Make them guess (hidden stars)', "Proposer d'abord les choix d'interprétation": 'Propose the interpretive choices first',
-      "Ou dites simplement à votre IA : « Lis {u} et aide-moi à faire un scénario Constellation Lab à partir de mon cours. »": 'Or simply tell your AI: “Read {u} and help me build a Constellation Lab scenario from my course.”',
       '1. Votre négociation': '1. Your negotiation',
       "Ex. : renouvellement d'un contrat de maintenance entre une PME et un hôpital. Côté hôpital, l'acheteuse négocie, mais la direction financière et les infirmières pèsent. Je veux faire découvrir qui bloque vraiment.": 'E.g.: renewing a maintenance contract between a small company and a hospital. On the hospital side, the buyer negotiates, but the finance department and the nurses carry weight. I want the class to discover who is really blocking.',
       'Étapes :': 'Steps:', 'Faire deviner (noms cachés, relief)': 'Make them guess (hidden names, 3D)', 'Texte pour la voix': 'Text for the voice',
@@ -263,10 +277,24 @@
       '💾 « {t} » est dans votre bibliothèque': '💾 «{t}» está en su biblioteca', 'Retirer « {t} » de votre bibliothèque ?': '¿Quitar «{t}» de su biblioteca?',
       "Décrivez votre cas, copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). Elle contient le format des scénarios et un exemple complet. Collez ensuite sa réponse en bas : elle se joue aussitôt.": 'Describa su caso, copie la solicitud y péguela en la IA que prefiera (Claude, ChatGPT, Le Chat…). Contiene el formato de los escenarios y un ejemplo completo. Luego pegue su respuesta abajo: se reproduce enseguida.',
       "Collez votre thème et vos contenus (cours, notes, réflexions, texte étudié, cas), copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). L'IA propose d'abord ses choix d'interprétation (éclat, hauteur, étoiles cachées) ; une fois validés, elle écrit le scénario. Collez ensuite sa réponse en bas : elle se joue aussitôt.": 'Pegue su tema y sus contenidos (curso, apuntes, reflexiones, texto estudiado, caso), copie la petición y péguela en la IA que prefiera (Claude, ChatGPT, Le Chat…). La IA propone primero sus elecciones de interpretación (brillo, altura, estrellas ocultas); una vez validadas, escribe el escenario. Pegue luego su respuesta abajo: se reproduce enseguida.',
+      "🤖 Avec une IA": "🤖 Con una IA",
+      "Votre cours, vos notes ou un texte étudié deviennent un scénario : l'IA propose ses choix, vous validez, elle écrit ; vous collez sa réponse ici.": "Su curso, sus apuntes o un texto estudiado se convierten en un escenario: la IA propone sus elecciones, usted valida, ella escribe; usted pega aquí su respuesta.",
+      "Fichiers": "Archivos",
+      "Ou, si votre IA ouvre les liens, donnez-lui cette phrase avec votre contenu :": "O, si su IA abre enlaces, dele esta frase con su contenido:",
+      "Lis {u} et, à partir du contenu ci-joint, propose-moi d'abord tes choix d'interprétation (éclat, hauteur, étoiles cachées), puis écris un scénario Constellation Lab.": "Lee {u} y, a partir del contenido adjunto, propónme primero tus elecciones de interpretación (brillo, altura, estrellas ocultas) y luego escribe un escenario de Constellation Lab.",
+      "📋 Copier la phrase": "📋 Copiar la frase",
+      "🤖 Créer un scénario avec une IA": "🤖 Crear un escenario con una IA",
+      "Donnez cette phrase à votre IA (Claude, ChatGPT, Le Chat…), avec votre contenu : cours, notes, réflexions, texte étudié, cas. Elle propose d'abord ses choix, vous validez, puis elle écrit le scénario. Collez sa réponse dans 📚 Bibliothèque › 🤖 : il se joue aussitôt.": "Dé esta frase a su IA (Claude, ChatGPT, Le Chat…), con su contenido: curso, apuntes, reflexiones, texto estudiado, caso. Primero propone sus elecciones, usted valida y luego escribe el escenario. Pegue su respuesta en 📚 Biblioteca › 🤖: se reproduce enseguida.",
+      "Si votre IA n'ouvre pas les liens, {b} copie la demande complète.": "Si su IA no abre enlaces, {b} copia la petición completa.",
+      "Doc technique :": "Documentación técnica:",
+      "format des scénarios": "formato de los escenarios",
+      "demande complète pour une IA": "petición completa para una IA",
+      "skill Claude": "skill de Claude",
+      "vérificateur": "verificador",
+      "📋 Phrase copiée : collez-la dans votre IA, avec votre contenu": "📋 Frase copiada: péguela en su IA, con su contenido",
       '1. Votre thème et vos contenus': '1. Su tema y sus contenidos',
       "Ex. : Antigone de Sophocle, pour une classe de première ; je veux faire sentir le conflit entre deux lois. Ou : le passage à un nouveau logiciel dans une PME, cours de conduite du changement. Collez aussi vos notes, votre cours, un extrait…": 'Ej.: Antígona de Sófocles, para bachillerato; quiero que sientan el conflicto entre dos leyes. O: el cambio a un nuevo programa en una pyme, curso de gestión del cambio. Pegue también sus apuntes, su curso, un fragmento…',
       'Faire deviner (étoiles cachées)': 'Hacer adivinar (estrellas ocultas)', "Proposer d'abord les choix d'interprétation": 'Proponer primero las elecciones de interpretación',
-      "Ou dites simplement à votre IA : « Lis {u} et aide-moi à faire un scénario Constellation Lab à partir de mon cours. »": 'O dígale simplemente a su IA: «Lee {u} y ayúdame a hacer un escenario de Constellation Lab a partir de mi curso.»',
       '1. Votre négociation': '1. Su negociación',
       "Ex. : renouvellement d'un contrat de maintenance entre une PME et un hôpital. Côté hôpital, l'acheteuse négocie, mais la direction financière et les infirmières pèsent. Je veux faire découvrir qui bloque vraiment.": 'Ej.: renovación de un contrato de mantenimiento entre una pyme y un hospital. Del lado del hospital, la compradora negocia, pero la dirección financiera y las enfermeras pesan. Quiero que la clase descubra quién bloquea de verdad.',
       'Étapes :': 'Pasos:', 'Faire deviner (noms cachés, relief)': 'Hacer adivinar (nombres ocultos, relieve)', 'Texte pour la voix': 'Texto para la voz',
@@ -286,30 +314,9 @@
   const T = (s, v) => fill(lang !== 'fr' && D[lang] && D[lang][s] != null ? D[lang][s] : s, v);
 
   /* Aide complète, par langue (le français est dans app.js). */
-  const CMDS = `<code>eclat ID n</code> · <code>hauteur ID n</code> · <code>deplace ID x y</code> · <code>coupe A B</code> · <code>retire ID</code> · <code>titre …</code> · <code>sous-titre …</code> · <code>axe …</code> · <code>vue relief</code> / <code>vue carte</code> (<code>vue relief lente 8</code>) · <code>masque ID</code> / <code>montre ID</code> (<code>tout</code>) · <code>noms masques</code> / <code>noms visibles</code> · <code>rotation oui</code> / <code>non</code>`;
-  const FMT = name => `<pre># ${name[0]}
-&gt; ${name[1]}
-
-## 1. ${name[2]}
-${name[3]}
-
-\`\`\`voix
-${name[4]}
-\`\`\`
-
-\`\`\`ciel
-etoile V "${name[5]}" 26 55 eclat 4 hauteur 55
-etoile A "${name[6]}" 72 60 eclat 3 couleur bleu gauche
-relation V A
-influence V -> A force 2
-tension V A
-texte CV "${name[7]}" 17 78
-comete NV "${name[8]}" 49 20 angle -28
-focus V
-\`\`\`</pre>`;
   const HELP = {
     en: `<h2>❓ Constellation Lab</h2>
-      <p>A star map to show <strong>who matters</strong> in a negotiation: each stakeholder is a star, its <strong>brightness</strong> shows its decision power, and the lines show <strong>relationships</strong> (solid), <strong>influences</strong> (dotted with an arrow) and <strong>tensions</strong> (red dotted). In <strong>3D</strong>, the map reveals a third dimension: the height of each star carries one more piece of information (by default, interest in closing the deal).</p>
+      <p>A star map to show <strong>who matters</strong> in a situation (negotiation, organisation, market, play…): each actor is a star, its <strong>brightness</strong> shows its power, and the lines show <strong>relationships</strong> (solid), <strong>influences</strong> (dotted with an arrow) and <strong>tensions</strong> (red dotted). In <strong>3D</strong>, the map reveals a third dimension: the height of each star carries one more piece of information (by default, interest in closing the deal).</p>
       <h3>✏️ Free mode</h3>
       <ul><li><strong>✦</strong> or double-click: place a star; <strong>↖</strong>: select and move; settings in the right-hand panel.</li>
       <li><strong>Connect</strong>: choose the type of link, click one star then another.</li>
@@ -321,14 +328,10 @@ focus V
       <p>Each step has its own link (address bar, or 🔗 in the panel): <code>?scenario=sources-cachees&amp;lang=en&amp;etape=4</code>.</p>
       <h3>Make them guess</h3>
       <p>A name can be <strong>hidden</strong> (“Hidden name” box in free mode, or <code>masque</code> in a scenario): the star shines, but the class has to work out who it is. A later step reveals it with <code>montre ID</code>. Two stars can sit at the same point of the map at different heights: seen from above they merge; in 3D they separate. Example: “The hidden sources”, in 📚 Library.</p>
-      <h3>Scenario format</h3>
-      <p>The commands keep their French keywords (<code>etoile</code>, <code>relation</code>…); everything between quotes and all the text is in your language.</p>
-      ${FMT(['Scenario title', 'A one-line description.', 'Step title', 'Commentary in **markdown**, shown in the panel.', 'Text read aloud and typed as subtitles.', 'Seller', 'Buyer', 'Seller constellation', 'the new entrant'])}
-      <p>Positions in % of the map (x from left to right, y from top to bottom). <strong>Brightness</strong> 1 to 7; <strong>height</strong> −100 to 100; color <code>or</code> (gold), <code>bleu</code> (blue) or <code>rouge</code> (red).<br>
-      Other commands: ${CMDS}. Steps add up; <code>focus</code> only applies to its own step.</p>
+      {{IA}}
       <p class="mute">Everything stays in this browser: nothing is sent anywhere.</p>`,
     es: `<h2>❓ Constellation Lab</h2>
-      <p>Un mapa estelar para mostrar <strong>quién cuenta</strong> en una negociación: cada parte interesada es una estrella, su <strong>brillo</strong> indica su poder de decisión y las líneas muestran las <strong>relaciones</strong> (continuas), las <strong>influencias</strong> (punteadas con flecha) y las <strong>tensiones</strong> (punteadas rojas). En <strong>relieve</strong>, el mapa revela una tercera dimensión: la altura de cada estrella aporta otra información (por defecto, el interés en cerrar el acuerdo).</p>
+      <p>Un mapa estelar para mostrar <strong>quién cuenta</strong> en una situación (negociación, organización, mercado, obra de teatro…): cada actor es una estrella, su <strong>brillo</strong> indica su poder y las líneas muestran las <strong>relaciones</strong> (continuas), las <strong>influencias</strong> (punteadas con flecha) y las <strong>tensiones</strong> (punteadas rojas). En <strong>relieve</strong>, el mapa revela una tercera dimensión: la altura de cada estrella aporta otra información (por defecto, el interés en cerrar el acuerdo).</p>
       <h3>✏️ Modo libre</h3>
       <ul><li><strong>✦</strong> o doble clic: colocar una estrella; <strong>↖</strong>: seleccionar y mover; ajustes en el panel de la derecha.</li>
       <li><strong>Conectar</strong>: elegir el tipo de enlace, pulsar una estrella y luego otra.</li>
@@ -340,11 +343,7 @@ focus V
       <p>Cada paso tiene su enlace (barra de direcciones, o 🔗 en el panel): <code>?scenario=sources-cachees&amp;lang=es&amp;etape=4</code>.</p>
       <h3>Hacer adivinar</h3>
       <p>Un nombre puede estar <strong>oculto</strong> (casilla «Nombre oculto» en modo libre, o <code>masque</code> en un escenario): la estrella brilla, pero la clase tiene que descubrir quién es. Un paso posterior lo revela con <code>montre ID</code>. Dos estrellas pueden ocupar el mismo punto del mapa a alturas distintas: vistas desde arriba se confunden; en relieve se separan. Ejemplo: «Las fuentes ocultas», en 📚 Biblioteca.</p>
-      <h3>Formato de un escenario</h3>
-      <p>Los comandos conservan sus palabras clave en francés (<code>etoile</code>, <code>relation</code>…); todo lo que va entre comillas y los textos están en su idioma.</p>
-      ${FMT(['Título del escenario', 'Una frase de descripción.', 'Título del paso', 'Comentario en **markdown**, mostrado en el panel.', 'Texto leído en voz alta y escrito como subtítulo.', 'Vendedor/a', 'Comprador/a', 'Constelación de la venta', 'el nuevo actor'])}
-      <p>Posiciones en % del mapa (x de izquierda a derecha, y de arriba abajo). <strong>Brillo</strong> de 1 a 7; <strong>altura</strong> de −100 a 100; color <code>or</code> (oro), <code>bleu</code> (azul) o <code>rouge</code> (rojo).<br>
-      Otros comandos: ${CMDS}. Los pasos se suman; <code>focus</code> solo vale para su paso.</p>
+      {{IA}}
       <p class="mute">Todo se queda en este navegador: no se envía nada a ningún sitio.</p>`
   };
 

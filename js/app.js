@@ -422,9 +422,12 @@
     const mine = myLib(), lg = openLibrary.lg || App.lang;
     const tabs = Scen.LANGS.map(l => `<button data-act="lib-lang" data-l="${l}" class="${l === lg ? 'on' : ''}">${LANG_NAMES[l]} <small>${Scen.EXAMPLES.filter(x => x.langs[l]).length}</small></button>`).join('');
     const list = Scen.EXAMPLES.filter(x => x.langs[lg]).map(x => { const p = Scen.parse(x.langs[lg]); return `<button data-act="lib-open" data-id="${x.id}" data-l="${lg}" lang="${lg}"><b>${esc(p.title || x.title)}</b><span>${esc(p.desc || x.desc)}</span></button>`; }).join('');
-    modal(`<h2>${T('📚 Bibliothèque')}</h2><h3>${T('Scénarios fournis')}</h3><nav class="seg" role="tablist">${tabs}</nav><div class="cards">${list || `<p class="mute">${T('Pas encore de scénario dans cette langue.')}</p>`}</div>
+    modal(`<h2>${T('📚 Bibliothèque')}</h2>
+      <h3 style="margin-top:4px">${T("🤖 Avec une IA")}</h3><p class="mute">${T("Votre cours, vos notes ou un texte étudié deviennent un scénario : l'IA propose ses choix, vous validez, elle écrit ; vous collez sa réponse ici.")}</p>
+      <div class="row"><button class="primary" data-act="ai">${T("🤖 Écrire un scénario avec une IA")}</button><button data-act="ai-paste">${T("📋 Coller un scénario")}</button></div>
+      <h3>${T('Scénarios fournis')}</h3><nav class="seg" role="tablist">${tabs}</nav><div class="cards">${list || `<p class="mute">${T('Pas encore de scénario dans cette langue.')}</p>`}</div>
       <h3>${T("Mes scénarios")}</h3>${mine.length ? `<ul class="list">${mine.map((m, i) => `<li data-act="lib-mine" data-i="${i}"><span class="n">${i + 1}</span>${esc(m.title)}<span class="mute" style="margin-left:auto">${esc(m.date)}</span><button class="x" data-act="lib-del" data-i="${i}" title="${T("Retirer de ma bibliothèque")}">✕</button></li>`).join('')}</ul>` : `<p class="mute">${T("Aucun pour l'instant. En mode cinéma, « 💾 Garder dans ma bibliothèque » y range le scénario affiché (gardé dans ce navigateur).")}</p>`}
-      <div class="row"><button data-act="lib-keep">${T("💾 Garder le scénario actuel")}</button><button data-act="open">${T("📂 Ouvrir un fichier")}</button><button data-act="lib-blank">${T("✦ Scénario vide")}</button></div>`);
+      <h3>${T("Fichiers")}</h3><div class="row"><button data-act="lib-keep">${T("💾 Garder le scénario actuel")}</button><button data-act="open">${T("📂 Ouvrir un fichier")}</button><button data-act="lib-blank">${T("✦ Scénario vide")}</button></div>`);
   }
   const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español' };
   function keepInLibrary() {
@@ -450,7 +453,7 @@
         <label class="chk"><input type="checkbox" id="ai-voix"${o.voix ? ' checked' : ''}> ${T("Texte pour la voix")}</label>
         <label class="chk"><input type="checkbox" id="ai-valider"${o.valider ? ' checked' : ''}> ${T("Proposer d'abord les choix d'interprétation")}</label></div>
       <div class="row"><button class="primary" data-act="ai-copy">${T("📋 Copier la demande pour l'IA")}</button></div>
-      <p class="mute">${T("Ou dites simplement à votre IA : « Lis {u} et aide-moi à faire un scénario Constellation Lab à partir de mon cours. »", { u: `<code>${SITE}docs/instructions-ia.${App.lang}.md</code>` })}</p>
+      <p class="mute">${T("Ou, si votre IA ouvre les liens, donnez-lui cette phrase avec votre contenu :")}</p>${phraseBlock()}
       <h3>${T("2. La réponse de l'IA")}</h3>`}
       <textarea id="ai-md" style="min-height:${pasteOnly ? 320 : 160}px" placeholder="${T("Collez ici le scénario (ou toute la réponse de l'IA : le scénario est retrouvé dedans).")}"></textarea>
       <div class="row"><button class="primary" data-act="ai-play">${T("▶ Jouer le scénario")}</button><button data-act="open">${T("📂 Ouvrir un fichier .md")}</button></div>
@@ -459,11 +462,23 @@
       try { localStorage.setItem(AIKEY, JSON.stringify({ cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, deviner: $('#ai-deviner').checked, voix: $('#ai-voix').checked, valider: $('#ai-valider').checked })); } catch (e) {}
     }));
   }
+  /* La phrase courte à donner à une IA qui ouvre les liens, et la section IA de l'aide. */
+  const GH_DOCS = 'https://github.com/edu-fpar/constellation-lab/blob/main/';
+  const aiPhrase = () => T("Lis {u} et, à partir du contenu ci-joint, propose-moi d'abord tes choix d'interprétation (éclat, hauteur, étoiles cachées), puis écris un scénario Constellation Lab.", { u: `${SITE}docs/instructions-ia.${App.lang}.md` });
+  const phraseBlock = () => `<blockquote class="phrase">${esc(aiPhrase())}</blockquote><div class="row"><button data-act="phrase-copy">${T("📋 Copier la phrase")}</button></div>`;
+  function aiHelp() {
+    const L = App.lang, a = (f, t) => `<a href="${GH_DOCS}${f}" target="_blank" rel="noopener">${t}</a>`;
+    return `<h3>${T("🤖 Créer un scénario avec une IA")}</h3>
+      <p>${T("Donnez cette phrase à votre IA (Claude, ChatGPT, Le Chat…), avec votre contenu : cours, notes, réflexions, texte étudié, cas. Elle propose d'abord ses choix, vous validez, puis elle écrit le scénario. Collez sa réponse dans 📚 Bibliothèque › 🤖 : il se joue aussitôt.")}</p>
+      ${phraseBlock()}
+      <p class="mute">${T("Si votre IA n'ouvre pas les liens, {b} copie la demande complète.", { b: `<button class="lnk" data-act="ai">${T("🤖 Écrire un scénario avec une IA")}</button>` })}</p>
+      <p class="mute">${T("Doc technique :")} ${a(`docs/format-scenario.${L}.md`, T("format des scénarios"))} · ${a(`docs/instructions-ia.${L}.md`, T("demande complète pour une IA"))} · ${a('skill/constellation-lab-scenario/SKILL.md', T("skill Claude"))} · ${a('outils/verifier.mjs', T("vérificateur"))}</p>`;
+  }
   function openHelp() {
     const foot = `<p class="others"><a href="https://labs.fxparlant.net/" target="_blank" rel="noopener">${T('🧰 Les autres outils')}</a> · labs.fxparlant.net</p>`;
-    if (App.lang !== 'fr' && window.I18N && I18N.HELP[App.lang]) return modal(I18N.HELP[App.lang] + foot);
+    if (App.lang !== 'fr' && window.I18N && I18N.HELP[App.lang]) return modal(I18N.HELP[App.lang].replace('{{IA}}', aiHelp()) + foot);
     modal(`<h2>❓ Constellation Lab</h2>
-      <p>Une carte du ciel pour montrer <strong>qui compte</strong> dans une négociation : chaque partie prenante est une étoile, son <strong>éclat</strong> dit son pouvoir de décision, les traits disent les <strong>relations</strong> (plein), les <strong>influences</strong> (pointillé fléché) et les <strong>tensions</strong> (pointillé rouge). En <strong>relief</strong>, la carte se révèle en 3D : la hauteur de chaque étoile porte une troisième information (par défaut, l'intérêt à conclure).</p>
+      <p>Une carte du ciel pour montrer <strong>qui compte</strong> dans une situation (négociation, organisation, marché, pièce de théâtre…) : chaque acteur est une étoile, son <strong>éclat</strong> dit son pouvoir, les traits disent les <strong>relations</strong> (plein), les <strong>influences</strong> (pointillé fléché) et les <strong>tensions</strong> (pointillé rouge). En <strong>relief</strong>, la carte se révèle en 3D : la hauteur de chaque étoile porte une troisième information (par défaut, l'intérêt à conclure).</p>
       <h3>✏️ Mode libre</h3>
       <ul><li><strong>✦</strong> ou double-clic : placer une étoile ; <strong>↖</strong> : sélectionner et déplacer ; réglages dans le panneau de droite.</li>
       <li><strong>Relier</strong> : choisir le type de lien, cliquer une étoile puis une autre.</li>
@@ -474,25 +489,7 @@
       <p>La carte se construit étape par étape : les étoiles apparaissent, s'allument, les liens se tracent. <kbd>→</kbd> ou <kbd>Espace</kbd> : suivante · <kbd>←</kbd> : précédente · <kbd>F</kbd> : plein écran · <kbd>V</kbd> : carte ou relief · <kbd>R</kbd> : rotation · <kbd>N</kbd> ou 👁 : révéler les noms cachés · <kbd>H</kbd> ou ☰ (coin de la carte) : masquer ou réafficher toute l'interface · 🔊 : voix et sous-titres tapés (bloc <code>voix</code> dans un scénario) · ↗ Partager : liens de l'appli, du scénario et de l'étape, QR codes · <kbd>Q</kbd> : QR code dans le coin de la carte.</p><p>Chaque étape a son lien (barre d'adresse, ou 🔗 dans le panneau) : <code>?scenario=sources-cachees&amp;lang=fr&amp;etape=4</code>.</p>
       <h3>Faire deviner</h3>
       <p>Un nom peut être <strong>masqué</strong> (case « Nom masqué » en mode libre, ou <code>masque</code> dans un scénario) : l'étoile brille, mais la classe doit trouver qui c'est. Une étape suivante le révèle avec <code>montre ID</code>. Deux étoiles peuvent occuper le même point de la carte à des hauteurs différentes : vues du dessus, elles se confondent ; en relief, elles se séparent. Exemple : « Les sources cachées », dans ${T("📚 Bibliothèque")}.</p>
-      <h3>Format d'un scénario</h3>
-<pre># Titre du scénario
-&gt; Une phrase de description.
-
-## 1. Titre de l'étape
-Commentaire en **markdown**.
-
-\`\`\`ciel
-etoile V "Vendeur·euse" 26 55 eclat 4 hauteur 55
-etoile A "Acheteur·euse" 72 60 eclat 3 couleur bleu gauche
-relation V A
-influence V -> A force 2
-tension V A
-texte "Constellation du Vendeur" 17 78
-comete NV "le nouvel entrant" 49 20 angle -28
-focus V
-\`\`\`</pre>
-      <p>Positions en % de la carte (x de gauche à droite, y de haut en bas). <strong>Éclat</strong> de 1 à 7 ; <strong>hauteur</strong> de −100 à 100 ; couleur <code>or</code>, <code>bleu</code> ou <code>rouge</code>.<br>
-      Autres commandes : <code>eclat ID n</code> · <code>hauteur ID n</code> · <code>deplace ID x y</code> · <code>coupe A B</code> · <code>retire ID</code> · <code>titre …</code> · <code>sous-titre …</code> · <code>axe …</code> (ce que signifie la hauteur) · <code>vue relief</code> / <code>vue carte</code> (<code>vue relief lente 8</code> : bascule en 8 secondes) · <code>masque ID</code> / <code>montre ID</code> (ou <code>tout</code>) · <code>noms masques</code> / <code>noms visibles</code> · <code>rotation oui</code> / <code>non</code>. Les étapes s'additionnent ; <code>focus</code> ne vaut que pour son étape.</p>
+      ${aiHelp()}
       <p class="mute">Tout reste dans ce navigateur : rien n'est envoyé nulle part.</p>` + foot);
   }
 
@@ -538,6 +535,7 @@ focus V
       case 'go-libre': return setMode('libre');
       case 'ai': return openAI(false);
       case 'ai-paste': return openAI(true);
+      case 'phrase-copy': { const p = aiPhrase(); (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast(T('📋 Phrase copiée : collez-la dans votre IA, avec votre contenu')), () => prompt('', p)); return; }
       case 'ai-copy': {
         const p = Scen.aiPrompt({ lang: App.lang, cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, voix: $('#ai-voix').checked, deviner: $('#ai-deviner').checked, valider: $('#ai-valider').checked });
         (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast(T('📋 Demande copiée : collez-la dans votre IA')), () => { $('#ai-md').value = p; $('#ai-md').select(); toast(T('Copiez le texte sélectionné (Ctrl+C), puis effacez-le avant de coller la réponse.')); });

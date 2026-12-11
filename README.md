@@ -69,6 +69,8 @@ Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adr
 
 ## Pour les IA : instructions, skill et vérificateur
 
+- **Dans l'appli** : 📚 Bibliothèque commence par « 🤖 Avec une IA » ; l'aide (?) donne la phrase courte à copier dans son IA (« Lis …/docs/instructions-ia.fr.md et, à partir du contenu ci-joint… »), avec les liens vers la doc technique.
+- **Format des scénarios** (doc technique) : [docs/format-scenario.fr.md](docs/format-scenario.fr.md) · [en](docs/format-scenario.en.md) · [es](docs/format-scenario.es.md).
 - **Instructions pour une IA** : [docs/instructions-ia.fr.md](docs/instructions-ia.fr.md) · [en](docs/instructions-ia.en.md) · [es](docs/instructions-ia.es.md), en ligne sous `https://labs.fxparlant.net/constellation-lab/docs/`. Il suffit de dire à son IA : « Lis ce fichier et aide-moi à faire un scénario Constellation Lab à partir de mon cours. » [llms.txt](llms.txt) les signale aux IA qui parcourent le site.
 - **Skill Claude** : [skill/constellation-lab-scenario/SKILL.md](skill/constellation-lab-scenario/SKILL.md) (paquet `skill/constellation-lab-scenario.skill` à importer dans Claude).
 - **Vérificateur** : `node outils/verifier.mjs mon-scenario.md` lit le fichier (ou la réponse entière de l'IA) avec le vrai moteur de l'appli et signale les lignes non comprises, les étoiles inconnues ou hors de la carte, les noms masqués jamais révélés, les hauteurs sans axe ni relief, le markdown dans les blocs voix.
