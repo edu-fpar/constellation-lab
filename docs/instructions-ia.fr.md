@@ -11,7 +11,7 @@ Pour l'IA : tout ce qui suit t'est adressé. Les contenus de l'enseignant·e arr
 Tu vas écrire un scénario pour Constellation Lab, un outil pédagogique : une carte du ciel où chaque acteur d'une situation (partie prenante, personne, groupe, institution, personnage…) est une étoile. Il sert en négociation, management, stratégie, finance, géographie, relations internationales, histoire, littérature, théâtre… Le scénario se joue étape par étape devant une classe (mode cinéma), ou par un·e élève seul·e.
 
 ### Le thème et les contenus
-(Rien n'est fourni : demande-moi d'abord le thème, le public, et ce que je veux faire comprendre ; demande aussi mes contenus : cours, notes, texte étudié, cas.)
+(Mon contenu est joint à ce message ou suit : cours, notes, réflexions, texte étudié, cas. S'il manque, demande-le-moi, avec le public et ce que je veux faire comprendre.)
 
 ### La grammaire de la carte (à choisir pour ce thème)
 - **Éclat** de l'étoile (1 à 7) : ce qui se voit d'abord, vu du dessus (pouvoir apparent, part du capital, notoriété, statut, place sur scène…).
@@ -30,7 +30,7 @@ Ne rédige pas encore le scénario. Propose-moi d'abord, brièvement :
 Puis attends ma validation ou mes corrections. Ensuite seulement, écris le scénario au format ci-dessous.
 
 ### Ce que je veux
-- 6 étapes environ, qui font progresser la compréhension : d'abord ce qu'on voit (la carte vue du dessus), puis ce qu'on découvre (le relief, les étoiles cachées, ce qui change).
+- Découpe toi-même le contenu en étapes (souvent 5 à 9), qui font progresser la compréhension : d'abord ce qu'on voit (la carte vue du dessus), puis ce qu'on découvre (le relief, les étoiles cachées, ce qui change).
 - Chaque étape : un titre, un commentaire court (2 à 4 phrases, en markdown), puis les commandes de la carte.
 - À la fin de chaque étape (sauf la dernière), une question pour la salle, sur une ligne entièrement en italique, qui prépare l'étape suivante ; elle n'est jamais lue par la voix. La dernière étape dit ce qu'on retient.
 - Ajoute à chaque étape un bloc ```voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).

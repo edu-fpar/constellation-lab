@@ -441,27 +441,18 @@
     sky.revealAll = !sky.revealAll; const b = $('#namesbtn'); if (b) b.classList.toggle('on', sky.revealAll);
     hint(T(sky.revealAll ? 'Noms cachés révélés (N pour les masquer)' : 'Noms cachés de nouveau masqués'), 2500);
   }
-  const AIKEY = 'constellation-lab-ia';
   function openAI(pasteOnly) {
-    const o = Object.assign({ cas: '', etapes: 6, voix: true, deviner: true, valider: true }, (() => { try { return JSON.parse(localStorage.getItem(AIKEY) || '{}'); } catch (e) { return {}; } })());
     modal(`<h2>🤖 ${T(pasteOnly ? 'Coller un scénario' : 'Écrire un scénario avec une IA')}</h2>
-      ${pasteOnly ? '' : `<p class="mute">${T("Collez votre thème et vos contenus (cours, notes, réflexions, texte étudié, cas), copiez la demande et collez-la dans l'IA de votre choix (Claude, ChatGPT, Le Chat…). L'IA propose d'abord ses choix d'interprétation (éclat, hauteur, étoiles cachées) ; une fois validés, elle écrit le scénario. Collez ensuite sa réponse en bas : elle se joue aussitôt.")}</p>
-      <h3>${T("1. Votre thème et vos contenus")}</h3>
-      <textarea id="ai-cas" style="min-height:110px;font:15px/1.5 Georgia,serif" placeholder="${T("Ex. : Antigone de Sophocle, pour une classe de première ; je veux faire sentir le conflit entre deux lois. Ou : le passage à un nouveau logiciel dans une PME, cours de conduite du changement. Collez aussi vos notes, votre cours, un extrait…")}">${esc(o.cas)}</textarea>
-      <div class="row" style="align-items:center"><label>${T('Étapes :')} <select id="ai-etapes" style="width:auto">${[4, 5, 6, 7, 8, 9, 10].map(n => `<option${n === +o.etapes ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label class="chk"><input type="checkbox" id="ai-deviner"${o.deviner ? ' checked' : ''}> ${T("Faire deviner (étoiles cachées)")}</label>
-        <label class="chk"><input type="checkbox" id="ai-voix"${o.voix ? ' checked' : ''}> ${T("Texte pour la voix")}</label>
-        <label class="chk"><input type="checkbox" id="ai-valider"${o.valider ? ' checked' : ''}> ${T("Proposer d'abord les choix d'interprétation")}</label></div>
-      <div class="row"><button class="primary" data-act="ai-copy">${T("📋 Copier la demande pour l'IA")}</button></div>
-      <p class="mute">${T("Ou, si votre IA ouvre les liens, donnez-lui cette phrase avec votre contenu :")}</p>${phraseBlock()}
-      <h3>${T("2. La réponse de l'IA")}</h3>`}
+      ${pasteOnly ? '' : `<h3>${T("1. Copiez cette phrase dans votre IA, avec votre contenu")}</h3>
+      <p class="mute">${T("Claude, ChatGPT, Le Chat… Joignez votre cours, vos notes ou le texte étudié : l'IA propose ses choix, vous validez, elle écrit le scénario.")}</p>
+      ${phraseBlock()}
+      <p class="mute">${T("Votre IA n'ouvre pas les liens ? {b}", { b: `<button class="lnk" data-act="ai-copy">${T("Copiez plutôt la demande complète")}</button>` })}</p>
+      <h3>${T("2. Collez sa réponse")}</h3>`}
       <textarea id="ai-md" style="min-height:${pasteOnly ? 320 : 160}px" placeholder="${T("Collez ici le scénario (ou toute la réponse de l'IA : le scénario est retrouvé dedans).")}"></textarea>
       <div class="row"><button class="primary" data-act="ai-play">${T("▶ Jouer le scénario")}</button><button data-act="open">${T("📂 Ouvrir un fichier .md")}</button></div>
       <p class="mute" style="margin-top:10px">${T("Ensuite : 📝 Modifier le scénario pour retoucher, 💾 Garder dans ma bibliothèque, ↗ Partager pour l'envoyer aux élèves. Si l'IA s'est trompée sur une ligne, le panneau l'indique : demandez-lui de corriger.")}</p>`);
-    if (!pasteOnly) ['#ai-cas', '#ai-etapes', '#ai-deviner', '#ai-voix', '#ai-valider'].forEach(s => $(s).addEventListener('input', () => {
-      try { localStorage.setItem(AIKEY, JSON.stringify({ cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, deviner: $('#ai-deviner').checked, voix: $('#ai-voix').checked, valider: $('#ai-valider').checked })); } catch (e) {}
-    }));
   }
+
   /* La phrase courte à donner à une IA qui ouvre les liens, et la section IA de l'aide. */
   const GH_DOCS = 'https://github.com/edu-fpar/constellation-lab/blob/main/';
   const aiPhrase = () => T("Lis {u} et, à partir du contenu ci-joint, propose-moi d'abord tes choix d'interprétation (éclat, hauteur, étoiles cachées), puis écris un scénario Constellation Lab.", { u: `${SITE}docs/instructions-ia.${App.lang}.md` });
@@ -469,9 +460,9 @@
   function aiHelp() {
     const L = App.lang, a = (f, t) => `<a href="${GH_DOCS}${f}" target="_blank" rel="noopener">${t}</a>`;
     return `<h3>${T("🤖 Créer un scénario avec une IA")}</h3>
-      <p>${T("Donnez cette phrase à votre IA (Claude, ChatGPT, Le Chat…), avec votre contenu : cours, notes, réflexions, texte étudié, cas. Elle propose d'abord ses choix, vous validez, puis elle écrit le scénario. Collez sa réponse dans 📚 Bibliothèque › 🤖 : il se joue aussitôt.")}</p>
+      <p>${T("Donnez cette phrase à votre IA (Claude, ChatGPT, Le Chat…), avec votre contenu : cours, notes, réflexions, texte étudié, cas. Elle propose d'abord ses choix, vous validez, puis elle écrit le scénario.")}</p>
       ${phraseBlock()}
-      <p class="mute">${T("Si votre IA n'ouvre pas les liens, {b} copie la demande complète.", { b: `<button class="lnk" data-act="ai">${T("🤖 Écrire un scénario avec une IA")}</button>` })}</p>
+      <p class="mute">${T("Collez ensuite la réponse de l'IA ici : {b}", { b: `<button class="lnk" data-act="ai">${T("🤖 Écrire un scénario avec une IA")}</button>` })}</p>
       <p class="mute">${T("Doc technique :")} ${a(`docs/format-scenario.${L}.md`, T("format des scénarios"))} · ${a(`docs/instructions-ia.${L}.md`, T("demande complète pour une IA"))} · ${a('skill/constellation-lab-scenario/SKILL.md', T("skill Claude"))} · ${a('outils/verifier.mjs', T("vérificateur"))}</p>`;
   }
   function openHelp() {
@@ -537,7 +528,7 @@
       case 'ai-paste': return openAI(true);
       case 'phrase-copy': { const p = aiPhrase(); (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast(T('📋 Phrase copiée : collez-la dans votre IA, avec votre contenu')), () => prompt('', p)); return; }
       case 'ai-copy': {
-        const p = Scen.aiPrompt({ lang: App.lang, cas: $('#ai-cas').value, etapes: +$('#ai-etapes').value, voix: $('#ai-voix').checked, deviner: $('#ai-deviner').checked, valider: $('#ai-valider').checked });
+        const p = Scen.aiPrompt({ lang: App.lang });
         (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast(T('📋 Demande copiée : collez-la dans votre IA')), () => { $('#ai-md').value = p; $('#ai-md').select(); toast(T('Copiez le texte sélectionné (Ctrl+C), puis effacez-le avant de coller la réponse.')); });
         return;
       }

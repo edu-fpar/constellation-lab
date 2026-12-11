@@ -11,7 +11,7 @@ Para la IA: todo lo que sigue va dirigido a ti. Los contenidos del docente llega
 Vas a escribir un escenario para Constellation Lab, una herramienta pedagógica: un mapa estelar en el que cada actor de una situación (parte interesada, persona, grupo, institución, personaje…) es una estrella. Se usa en negociación, gestión, estrategia, finanzas, geografía, relaciones internacionales, historia, literatura, teatro… El escenario se reproduce paso a paso ante una clase (modo cine), o lo sigue un estudiante solo. Escribe todos los textos en español.
 
 ### El tema y los contenidos
-(No se aporta nada: pregúntame primero el tema, el público y lo que quiero que comprendan; pídeme también mis contenidos: curso, apuntes, texto estudiado, caso.)
+(Mi contenido va adjunto a este mensaje o viene después: curso, apuntes, reflexiones, texto estudiado, caso. Si falta, pídemelo, con el público y lo que quiero que comprendan.)
 
 ### La gramática del mapa (a elegir para este tema)
 - **Brillo** de la estrella (eclat, 1 a 7): lo que se ve primero, desde arriba (poder aparente, parte del capital, notoriedad, estatus, presencia en escena…).
@@ -30,7 +30,7 @@ No escribas todavía el escenario. Propónme primero, brevemente:
 Luego espera mi validación o mis correcciones. Solo entonces escribe el escenario en el formato de abajo.
 
 ### Lo que quiero
-- Unos 6 pasos que hagan avanzar la comprensión: primero lo que se ve (el mapa desde arriba), luego lo que se descubre (el relieve, las estrellas ocultas, lo que cambia).
+- Divide tú mismo el contenido en pasos (a menudo de 5 a 9), que hagan avanzar la comprensión: primero lo que se ve (el mapa desde arriba), luego lo que se descubre (el relieve, las estrellas ocultas, lo que cambia).
 - Cada paso: un título, un comentario breve (2 a 4 frases, en markdown) y luego los comandos del mapa.
 - Al final de cada paso (salvo el último), una pregunta para la sala, en una línea enteramente en cursiva, que prepara el paso siguiente; nunca se lee en voz alta. El último paso resume lo que hay que retener.
 - Añade a cada paso un bloque ```voix: el texto leído en voz alta y escrito como subtítulo. Escríbelo para el oído: frases cortas, sin markdown.

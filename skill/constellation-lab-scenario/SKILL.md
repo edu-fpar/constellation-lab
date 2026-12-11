@@ -22,7 +22,7 @@ The full instructions, in French and Spanish too: <https://labs.fxparlant.net/co
 You are going to write a scenario for Constellation Lab, a teaching tool: a star map where each actor in a situation (stakeholder, person, group, institution, character…) is a star. It is used in negotiation, management, strategy, finance, geography, international relations, history, literature, drama… The scenario is played step by step in front of a class (cinema mode), or by a student working alone. Write all the texts in English.
 
 ### The theme and the content
-(Nothing is provided: first ask me for the theme, the audience and what I want them to understand; also ask for my content: course, notes, text studied, case.)
+(My content is attached to this message or follows: course, notes, reflections, text studied, case. If it is missing, ask me for it, with the audience and what I want them to understand.)
 
 ### The grammar of the map (to be chosen for this theme)
 - Star **brightness** (eclat, 1 to 7): what is seen first, from above (apparent power, share of capital, fame, status, presence on stage…).
@@ -41,7 +41,7 @@ Do not write the scenario yet. First, briefly propose:
 Then wait for my approval or my corrections. Only then write the scenario in the format below.
 
 ### What I want
-- About 6 steps that build understanding: first what can be seen (the map from above), then what is discovered (the 3D view, the hidden stars, what changes).
+- Split the content into steps yourself (usually 5 to 9), building understanding: first what can be seen (the map from above), then what is discovered (the 3D view, the hidden stars, what changes).
 - Each step: a title, a short commentary (2 to 4 sentences, in markdown), then the map commands.
 - At the end of each step (except the last), a question for the room, on a line entirely in italics, that prepares the next step; it is never read aloud. The last step sums up the key takeaways.
 - Add a ```voix block to each step: the text read aloud and typed as a subtitle. Write it for the ear: short sentences, no markdown.

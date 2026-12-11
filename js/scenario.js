@@ -706,7 +706,7 @@ rotation oui
   const AI = {
     fr: {
       intro: "Tu vas écrire un scénario pour Constellation Lab, un outil pédagogique : une carte du ciel où chaque acteur d'une situation (partie prenante, personne, groupe, institution, personnage…) est une étoile. Il sert en négociation, management, stratégie, finance, géographie, relations internationales, histoire, littérature, théâtre… Le scénario se joue étape par étape devant une classe (mode cinéma), ou par un·e élève seul·e.",
-      theme: 'Le thème et les contenus', none: "(Rien n'est fourni : demande-moi d'abord le thème, le public, et ce que je veux faire comprendre ; demande aussi mes contenus : cours, notes, texte étudié, cas.)",
+      theme: 'Le thème et les contenus', none: "(Mon contenu est joint à ce message ou suit : cours, notes, réflexions, texte étudié, cas. S'il manque, demande-le-moi, avec le public et ce que je veux faire comprendre.)",
       gram: 'La grammaire de la carte (à choisir pour ce thème)',
       gramItems: [
         "**Éclat** de l'étoile (1 à 7) : ce qui se voit d'abord, vu du dessus (pouvoir apparent, part du capital, notoriété, statut, place sur scène…).",
@@ -726,7 +726,7 @@ rotation oui
       wait: "Puis attends ma validation ou mes corrections. Ensuite seulement, écris le scénario au format ci-dessous.",
       direct: "Choisis toi-même l'éclat, la hauteur et les étoiles cachées les plus éclairants pour ce thème, et écris directement le scénario.",
       want: 'Ce que je veux',
-      steps: n => `${n} étapes environ, qui font progresser la compréhension : d'abord ce qu'on voit (la carte vue du dessus), puis ce qu'on découvre (le relief, les étoiles cachées, ce qui change).`,
+      steps: () => `Découpe toi-même le contenu en étapes (souvent 5 à 9), qui font progresser la compréhension : d'abord ce qu'on voit (la carte vue du dessus), puis ce qu'on découvre (le relief, les étoiles cachées, ce qui change).`,
       each: 'Chaque étape : un titre, un commentaire court (2 à 4 phrases, en markdown), puis les commandes de la carte.',
       question: "À la fin de chaque étape (sauf la dernière), une question pour la salle, sur une ligne entièrement en italique, qui prépare l'étape suivante ; elle n'est jamais lue par la voix. La dernière étape dit ce qu'on retient.",
       voix: F => `Ajoute à chaque étape un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).`,
@@ -755,7 +755,7 @@ rotation oui
     },
     en: {
       intro: 'You are going to write a scenario for Constellation Lab, a teaching tool: a star map where each actor in a situation (stakeholder, person, group, institution, character…) is a star. It is used in negotiation, management, strategy, finance, geography, international relations, history, literature, drama… The scenario is played step by step in front of a class (cinema mode), or by a student working alone. Write all the texts in English.',
-      theme: 'The theme and the content', none: '(Nothing is provided: first ask me for the theme, the audience and what I want them to understand; also ask for my content: course, notes, text studied, case.)',
+      theme: 'The theme and the content', none: '(My content is attached to this message or follows: course, notes, reflections, text studied, case. If it is missing, ask me for it, with the audience and what I want them to understand.)',
       gram: 'The grammar of the map (to be chosen for this theme)',
       gramItems: [
         "Star **brightness** (eclat, 1 to 7): what is seen first, from above (apparent power, share of capital, fame, status, presence on stage…).",
@@ -775,7 +775,7 @@ rotation oui
       wait: 'Then wait for my approval or my corrections. Only then write the scenario in the format below.',
       direct: 'Choose yourself the brightness, height and hidden stars that shed the most light on this theme, and write the scenario directly.',
       want: 'What I want',
-      steps: n => `About ${n} steps that build understanding: first what can be seen (the map from above), then what is discovered (the 3D view, the hidden stars, what changes).`,
+      steps: () => `Split the content into steps yourself (usually 5 to 9), building understanding: first what can be seen (the map from above), then what is discovered (the 3D view, the hidden stars, what changes).`,
       each: 'Each step: a title, a short commentary (2 to 4 sentences, in markdown), then the map commands.',
       question: 'At the end of each step (except the last), a question for the room, on a line entirely in italics, that prepares the next step; it is never read aloud. The last step sums up the key takeaways.',
       voix: F => `Add a ${F}voix block to each step: the text read aloud and typed as a subtitle. Write it for the ear: short sentences, no markdown.`,
@@ -804,7 +804,7 @@ rotation oui
     },
     es: {
       intro: 'Vas a escribir un escenario para Constellation Lab, una herramienta pedagógica: un mapa estelar en el que cada actor de una situación (parte interesada, persona, grupo, institución, personaje…) es una estrella. Se usa en negociación, gestión, estrategia, finanzas, geografía, relaciones internacionales, historia, literatura, teatro… El escenario se reproduce paso a paso ante una clase (modo cine), o lo sigue un estudiante solo. Escribe todos los textos en español.',
-      theme: 'El tema y los contenidos', none: '(No se aporta nada: pregúntame primero el tema, el público y lo que quiero que comprendan; pídeme también mis contenidos: curso, apuntes, texto estudiado, caso.)',
+      theme: 'El tema y los contenidos', none: '(Mi contenido va adjunto a este mensaje o viene después: curso, apuntes, reflexiones, texto estudiado, caso. Si falta, pídemelo, con el público y lo que quiero que comprendan.)',
       gram: 'La gramática del mapa (a elegir para este tema)',
       gramItems: [
         "**Brillo** de la estrella (eclat, 1 a 7): lo que se ve primero, desde arriba (poder aparente, parte del capital, notoriedad, estatus, presencia en escena…).",
@@ -824,7 +824,7 @@ rotation oui
       wait: 'Luego espera mi validación o mis correcciones. Solo entonces escribe el escenario en el formato de abajo.',
       direct: 'Elige tú mismo el brillo, la altura y las estrellas ocultas que mejor iluminen este tema, y escribe directamente el escenario.',
       want: 'Lo que quiero',
-      steps: n => `Unos ${n} pasos que hagan avanzar la comprensión: primero lo que se ve (el mapa desde arriba), luego lo que se descubre (el relieve, las estrellas ocultas, lo que cambia).`,
+      steps: () => `Divide tú mismo el contenido en pasos (a menudo de 5 a 9), que hagan avanzar la comprensión: primero lo que se ve (el mapa desde arriba), luego lo que se descubre (el relieve, las estrellas ocultas, lo que cambia).`,
       each: 'Cada paso: un título, un comentario breve (2 a 4 frases, en markdown) y luego los comandos del mapa.',
       question: 'Al final de cada paso (salvo el último), una pregunta para la sala, en una línea enteramente en cursiva, que prepara el paso siguiente; nunca se lee en voz alta. El último paso resume lo que hay que retener.',
       voix: F => `Añade a cada paso un bloque ${F}voix: el texto leído en voz alta y escrito como subtítulo. Escríbelo para el oído: frases cortas, sin markdown.`,
@@ -855,7 +855,7 @@ rotation oui
   S.AI_LANGS = Object.keys(AI);
   S.AI = AI;   // textes de la demande, repris par docs/construire-docs.mjs (format-scenario.*.md)
   S.aiPrompt = function (o) {
-    o = Object.assign({ etapes: 6, voix: true, deviner: true, valider: true }, o || {});
+    o = Object.assign({ voix: true, deviner: true, valider: true }, o || {});
     const L = AI[o.lang] ? o.lang : 'fr', t = AI[L], F = '```';
     const ex = L === 'fr' ? S.TWIST : S.example('sources-cachees', L);
     const li = a => a.map(x => '- ' + x).join('\n');

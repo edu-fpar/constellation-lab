@@ -63,7 +63,7 @@ Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adr
 À la première visite, l'appli s'ouvre en **mode cinéma** sur la démo « Les sources cachées ». Ensuite, elle reprend là où on l'a laissée. Sous les étapes, « Créer le vôtre » propose :
 
 - **✏️ Dessiner ma carte** : le mode libre ;
-- **🤖 Écrire un scénario avec une IA** : on colle son thème et ses contenus (cours, notes, réflexions, texte étudié, cas), dans n'importe quelle discipline ; on copie une demande toute prête (le format complet et un exemple) dans Claude, ChatGPT, Le Chat… L'IA propose d'abord ses choix d'interprétation (ce que dit l'éclat, deux ou trois sens possibles pour la hauteur, les étoiles cachées, une ou plusieurs) et attend qu'on les valide ; puis on colle sa réponse : le scénario est retrouvé dans le texte de l'IA et se joue aussitôt ;
+- **🤖 Écrire un scénario avec une IA** : une phrase à copier dans son IA (Claude, ChatGPT, Le Chat…) avec son contenu (cours, notes, texte étudié, cas) : « Lis …/docs/instructions-ia.fr.md et, à partir du contenu ci-joint… ». L'IA découpe elle-même en étapes, propose d'abord ses choix d'interprétation (éclat, hauteur, étoiles cachées, une ou plusieurs) et attend qu'on les valide ; on colle sa réponse : le scénario est retrouvé dans le texte et se joue aussitôt. Si l'IA n'ouvre pas les liens, un lien copie la demande complète ;
 - **📋 Coller un scénario** ou **📂 Ouvrir un fichier .md**.
 
 

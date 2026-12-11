@@ -50,7 +50,7 @@ const TXT = {
   }
 };
 
-const prompt = L => S.aiPrompt({ lang: L, cas: '', etapes: 6, voix: true, deviner: true, valider: true })
+const prompt = L => S.aiPrompt({ lang: L })
   .split('\n````markdown\n').map((x, i) => i ? x : x.replace(/^(## .*)$/gm, '#$1')).join('\n````markdown\n');   // ## de la demande → ### (pas dans l'exemple)
 fs.mkdirSync(path.join(RACINE, 'docs'), { recursive: true });
 for (const L of ['fr', 'en', 'es']) {
