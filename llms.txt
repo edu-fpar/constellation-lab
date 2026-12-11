@@ -1,0 +1,18 @@
+# Constellation Lab
+
+> A browser-based teaching tool that turns the actors of a situation into a star map: brightness shows apparent power, lines show relationships, influences and tensions, and the map tilts into 3D to reveal a second dimension (height). Scenarios are plain Markdown files played step by step in front of a class. Interface in French, English and Spanish.
+
+## Writing a scenario with an AI
+
+- [Instructions for an AI (English)](https://labs.fxparlant.net/constellation-lab/docs/instructions-ia.en.md): how to turn a theme, a course or notes into a scenario, with the full format and a worked example
+- [Instructions pour une IA (français)](https://labs.fxparlant.net/constellation-lab/docs/instructions-ia.fr.md)
+- [Instrucciones para una IA (español)](https://labs.fxparlant.net/constellation-lab/docs/instructions-ia.es.md)
+
+## Examples
+
+- [The supplied scenarios](https://github.com/edu-fpar/constellation-lab/tree/main/scenarios): negotiation, change management, start-up funding, climate summit, Antigone, Macbeth, King Lear, Julius Caesar (FR, EN, ES)
+
+## Optional
+
+- [Source code](https://github.com/edu-fpar/constellation-lab)
+- [Verifier](https://github.com/edu-fpar/constellation-lab/blob/main/outils/verifier.mjs): `node outils/verifier.mjs scenario.md` checks a scenario with the real engine

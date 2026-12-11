@@ -700,131 +700,193 @@ rotation oui
   S.EMPTY_MD = `# Nouvelle carte\n\n## 1. Première étape\nCommentaire de l'étape.\n\n\`\`\`ciel\netoile A "Partie A" 30 50 eclat 4\netoile B "Partie B" 70 50 eclat 4\nrelation A B\n\`\`\`\n`;
 
   /* ---------- Écrire un scénario avec une IA ---------- */
-  /** Demande à copier dans une IA (Claude, ChatGPT, Le Chat…). o : { cas, etapes, voix, deviner } */
-  /* La demande pour l'IA en anglais et en espagnol : mêmes règles, mots-clés des commandes en français. */
+  /* La demande à copier dans une IA (Claude, ChatGPT, Le Chat…), en FR, EN et ES. Même texte que docs/instructions-ia.*.md
+     (généré par docs/construire-docs.mjs) : à modifier ici seulement.
+     o : { lang, cas (thème et contenus), etapes, voix, deviner, valider (proposer d'abord les choix d'interprétation) } */
   const AI = {
+    fr: {
+      intro: "Tu vas écrire un scénario pour Constellation Lab, un outil pédagogique : une carte du ciel où chaque acteur d'une situation (partie prenante, personne, groupe, institution, personnage…) est une étoile. Il sert en négociation, management, stratégie, finance, géographie, relations internationales, histoire, littérature, théâtre… Le scénario se joue étape par étape devant une classe (mode cinéma), ou par un·e élève seul·e.",
+      theme: 'Le thème et les contenus', none: "(Rien n'est fourni : demande-moi d'abord le thème, le public, et ce que je veux faire comprendre ; demande aussi mes contenus : cours, notes, texte étudié, cas.)",
+      gram: 'La grammaire de la carte (à choisir pour ce thème)',
+      gramItems: [
+        "**Éclat** de l'étoile (1 à 7) : ce qui se voit d'abord, vu du dessus (pouvoir apparent, part du capital, notoriété, statut, place sur scène…).",
+        "**Hauteur** (-100 à 100), visible quand la carte bascule en relief : une seconde dimension, que la vue du dessus ne montre pas (contrôle réel, légitimité, loyauté, adhésion, exposition, vulnérabilité, intérêt à conclure…). C'est le choix d'interprétation central du scénario : il doit faire découvrir quelque chose. La commande `axe` l'écrit sur la carte.",
+        "**Liens** : relation (trait plein), influence (pointillé fléché, de qui vers qui), tension (pointillé rouge).",
+        "**Étoiles cachées** : autant que la situation le demande, aucune, une ou plusieurs. Un nom masqué que la classe doit deviner, ou une étoile placée au même point qu'une autre mais à une autre hauteur : invisible du dessus, elle apparaît quand la carte bascule. On les révèle au fil des étapes.",
+        "**Comète** : un nouvel entrant, un événement extérieur ; **texte** : un nom de constellation, une remarque sur la carte."
+      ],
+      before: 'Avant d\'écrire le scénario',
+      propose: [
+        "la liste des étoiles : nom court, éclat, et en une phrase pourquoi ;",
+        "deux ou trois façons de définir la hauteur, ce que chacune ferait découvrir, et celle que tu recommandes ;",
+        "les étoiles cachées (aucune, une ou plusieurs) : lesquelles, sous quelle étoile éventuellement, et à quelle étape les révéler ;",
+        "le plan des étapes, une ligne par étape, avec la question pour la salle qui amène la suivante."
+      ],
+      proposeHead: "Ne rédige pas encore le scénario. Propose-moi d'abord, brièvement :",
+      wait: "Puis attends ma validation ou mes corrections. Ensuite seulement, écris le scénario au format ci-dessous.",
+      direct: "Choisis toi-même l'éclat, la hauteur et les étoiles cachées les plus éclairants pour ce thème, et écris directement le scénario.",
+      want: 'Ce que je veux',
+      steps: n => `${n} étapes environ, qui font progresser la compréhension : d'abord ce qu'on voit (la carte vue du dessus), puis ce qu'on découvre (le relief, les étoiles cachées, ce qui change).`,
+      each: 'Chaque étape : un titre, un commentaire court (2 à 4 phrases, en markdown), puis les commandes de la carte.',
+      question: "À la fin de chaque étape (sauf la dernière), une question pour la salle, sur une ligne entièrement en italique, qui prépare l'étape suivante ; elle n'est jamais lue par la voix. La dernière étape dit ce qu'on retient.",
+      voix: F => `Ajoute à chaque étape un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).`,
+      novoix: F => `N'ajoute aucun bloc ${F}voix (même si l'exemple en contient) : le commentaire suffit.`,
+      guess: "Fais deviner : prévois des étoiles cachées (une ou plusieurs, selon ce que le thème permet), révélées plus tard par « montre ID » ; pour une source cachée, superpose deux étoiles au même point à des hauteurs différentes, puis bascule la carte en relief (« vue relief lente 8 »).",
+      noguess: "Pas d'étoile cachée ni de nom masqué : tout est visible dès son apparition.",
+      names: "Noms d'étoiles courts (2 ou 3 mots), sans article ; en français, écriture inclusive avec point médian (Vendeur·euse, Acheteur·euse) quand il s'agit de rôles.",
+      faithful: "Reste fidèle aux contenus fournis : n'invente ni faits, ni chiffres, ni citations, ni références. Si une information manque, demande-la, ou présente-la comme une hypothèse dans le commentaire.",
+      fmt: 'Le format (respecte-le exactement)',
+      only: F => `Le scénario va dans un bloc de code délimité par QUATRE accents graves (\`\`\`\`markdown … \`\`\`\`), pour que les blocs ${F}ciel à l'intérieur restent intacts. Rien d'autre dans ce bloc.`,
+      kw: '',
+      head: '`# Titre` puis `> une phrase de description`.',
+      step: "Une étape par titre `## 1. Titre de l'étape`, suivie du commentaire. Il s'affiche dans le panneau, pour l'enseignant·e (markdown permis) ; les lignes entièrement en italique (`*…*`) y portent les questions pour la salle et les consignes (« Laissez chercher. »).",
+      stepv: F => `Puis un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre sur la carte, pour l'élève qui suit seul·e. Sans ce bloc, c'est le commentaire qui serait lu, sans ses lignes en italique.`,
+      cmds: F => `Les commandes de la carte dans un bloc ${F}ciel (une commande par ligne). Les étapes s'additionnent : chaque étape repart de la carte de la précédente ; \`focus\` ne vaut que pour son étape.`,
+      list: `Commandes :
+- \`titre …\`, \`sous-titre …\` (la légende : ce que disent l'éclat et les traits), \`axe …\` (ce que signifie la hauteur, ex. « contrôle réel des décisions (en haut : fort) » ou « à la table (en haut) ou en coulisses (en bas) »).
+- \`etoile ID "Nom" x y eclat n hauteur h couleur c gauche masque\` : ID court sans espace (V, A, DG…) ; x et y en % de la carte (x de 0 à 100 de gauche à droite, y de 0 à 100 de haut en bas ; reste entre 12 et 88) ; éclat de 1 à 7 ; hauteur de -100 à 100 (visible en relief) ; couleur or, bleu ou rouge ; « gauche » met le nom à gauche de l'étoile (utile au bord gauche) ; « masque » cache le nom. Seuls ID, nom, x et y sont obligatoires.
+- \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\`, \`retire ID\`.
+- Liens : \`relation A B\` (trait plein), \`influence A -> B\` (pointillé fléché), \`tension A B\` (pointillé rouge), option \`force 1 à 3\` ; \`coupe A B\` retire un lien.
+- \`comete ID "Nom" x y angle a\` : un nouvel entrant ; \`texte ID "Texte" x y\` : un nom de constellation.
+- \`masque ID\` / \`montre ID\` (ou \`tout\`) : cacher ou révéler un nom ; \`noms masques\` / \`noms visibles\`.
+- \`vue relief\`, \`vue relief lente 8\` (bascule en 8 secondes), \`vue carte\`, \`rotation oui\` / \`non\`.
+- \`focus A B\` : met ces étoiles en lumière pendant l'étape.`,
+      ex: 'Un exemple complet', exnote: "Il porte sur une négociation commerciale ; adapte l'éclat, la hauteur, les étoiles cachées et le ton à ton thème."
+    },
     en: {
-      intro: 'You are going to write a scenario for Constellation Lab, a negotiation teaching tool: a star map where each stakeholder is a star. The scenario is played step by step in front of a class (cinema mode). Write all the texts in English.',
-      sit: 'The situation to depict', none: '(Choose a realistic business negotiation, and first ask me 2 or 3 questions if the situation is unclear.)',
-      want: 'What I want', steps: n => `About ${n} steps that build understanding: first what can be seen at the table, then what is discovered.`,
-      each: 'Each step: a title, a short commentary (2 to 4 sentences, in markdown), a question for the room in italics when useful, then the map commands.',
+      intro: 'You are going to write a scenario for Constellation Lab, a teaching tool: a star map where each actor in a situation (stakeholder, person, group, institution, character…) is a star. It is used in negotiation, management, strategy, finance, geography, international relations, history, literature, drama… The scenario is played step by step in front of a class (cinema mode), or by a student working alone. Write all the texts in English.',
+      theme: 'The theme and the content', none: '(Nothing is provided: first ask me for the theme, the audience and what I want them to understand; also ask for my content: course, notes, text studied, case.)',
+      gram: 'The grammar of the map (to be chosen for this theme)',
+      gramItems: [
+        "Star **brightness** (eclat, 1 to 7): what is seen first, from above (apparent power, share of capital, fame, status, presence on stage…).",
+        "**Height** (hauteur, -100 to 100), visible when the map tilts into 3D: a second dimension that the view from above does not show (real control, legitimacy, loyalty, support, exposure, vulnerability, interest in closing the deal…). This is the central interpretive choice of the scenario: it must reveal something. The `axe` command writes it on the map.",
+        "**Links**: relationship (solid line), influence (dotted arrow, from whom to whom), tension (red dotted line).",
+        "**Hidden stars**: as many as the situation calls for, none, one or several. A masked name the class has to guess, or a star placed at the same point as another one but at a different height: invisible from above, it appears when the map tilts. They are revealed as the steps go by.",
+        "**Comet**: a newcomer, an outside event; **text**: a constellation name, a note on the map."
+      ],
+      before: 'Before writing the scenario',
+      propose: [
+        "the list of stars: short name, brightness, and in one sentence why;",
+        "two or three ways of defining height, what each would reveal, and the one you recommend;",
+        "the hidden stars (none, one or several): which ones, beneath which star if any, and at which step to reveal them;",
+        "the outline of the steps, one line per step, with the question for the room that leads to the next one."
+      ],
+      proposeHead: 'Do not write the scenario yet. First, briefly propose:',
+      wait: 'Then wait for my approval or my corrections. Only then write the scenario in the format below.',
+      direct: 'Choose yourself the brightness, height and hidden stars that shed the most light on this theme, and write the scenario directly.',
+      want: 'What I want',
+      steps: n => `About ${n} steps that build understanding: first what can be seen (the map from above), then what is discovered (the 3D view, the hidden stars, what changes).`,
+      each: 'Each step: a title, a short commentary (2 to 4 sentences, in markdown), then the map commands.',
+      question: 'At the end of each step (except the last), a question for the room, on a line entirely in italics, that prepares the next step; it is never read aloud. The last step sums up the key takeaways.',
       voix: F => `Add a ${F}voix block to each step: the text read aloud and typed as a subtitle. Write it for the ear: short sentences, no markdown.`,
       novoix: F => `Do not add any ${F}voix block (even if the example has some): the commentary is enough.`,
-      guess: 'Make them guess: place at least one hidden star (masque option), revealed later with “montre ID”; you can stack two stars at the same point of the map, at different heights, then tilt the map into 3D (“vue relief lente 8”) to separate them.',
+      guess: 'Make them guess: plan hidden stars (one or several, as the theme allows), revealed later with “montre ID”; for a hidden source, stack two stars at the same point at different heights, then tilt the map into 3D (“vue relief lente 8”).',
+      noguess: 'No hidden star and no masked name: everything is visible as soon as it appears.',
       names: 'Short star names (2 or 3 words), gender-neutral when possible (Seller, Buyer, Decision-maker).',
-      fmt: 'The format (follow it exactly)', only: F => `Reply only with the scenario, in a code block fenced with FOUR backticks (\`\`\`\`markdown … \`\`\`\`), so that the ${F}ciel blocks inside stay intact.`,
+      faithful: 'Stay faithful to the content provided: do not invent facts, figures, quotations or references. If information is missing, ask for it, or present it as an assumption in the commentary.',
+      fmt: 'The format (follow it exactly)',
+      only: F => `The scenario goes in a code block fenced with FOUR backticks (\`\`\`\`markdown … \`\`\`\`), so that the ${F}ciel blocks inside stay intact. Nothing else in that block.`,
       kw: 'The block names (ciel, voix) and the command keywords stay in French, exactly as below; everything between quotes, the titles and the texts are in English.',
       head: '`# Title` then `> a one-line description`.',
       step: 'One step per heading `## 1. Step title`, followed by the commentary. It is shown in the panel, for the teacher (markdown allowed); lines entirely in italics (`*…*`) carry the questions for the room and the instructions (“Let them search.”).',
       stepv: F => `Then a ${F}voix block: the text read aloud and typed as a subtitle on the map, for a student working alone. Without this block, the commentary would be read, without its italic lines.`,
       cmds: F => `The map commands in a ${F}ciel block (one command per line). Steps add up: each step starts from the map of the previous one; \`focus\` only applies to its own step.`,
       list: `Commands:
-- \`titre …\`, \`sous-titre …\`, \`axe …\` (what height means, e.g. “interest in closing the deal” or “at the table (top) or behind the scenes (bottom)”).
-- \`etoile ID "Name" x y eclat n hauteur h couleur c gauche masque\`: short ID without spaces (V, A, DG…); x and y in % of the map (x from 0 to 100, left to right; y from 0 to 100, top to bottom; stay between 12 and 88); eclat (brightness) from 1 to 7 = power; hauteur (height) from -100 to 100 (visible in 3D); couleur: or (gold), bleu (blue) or rouge (red); “gauche” puts the name to the left of the star (useful near the left edge); “masque” hides the name. Only ID, name, x and y are required.
+- \`titre …\` (title), \`sous-titre …\` (the legend: what brightness and lines mean), \`axe …\` (what height means, e.g. “real control over decisions (top: strong)” or “at the table (top) or behind the scenes (bottom)”).
+- \`etoile ID "Name" x y eclat n hauteur h couleur c gauche masque\`: short ID without spaces (V, A, DG…); x and y in % of the map (x from 0 to 100, left to right; y from 0 to 100, top to bottom; stay between 12 and 88); eclat (brightness) from 1 to 7; hauteur (height) from -100 to 100 (visible in 3D); couleur: or (gold), bleu (blue) or rouge (red); “gauche” puts the name to the left of the star (useful near the left edge); “masque” hides the name. Only ID, name, x and y are required.
 - \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\` (move), \`retire ID\` (remove).
 - Links: \`relation A B\` (solid line), \`influence A -> B\` (dotted arrow), \`tension A B\` (red dotted), option \`force 1 to 3\`; \`coupe A B\` removes a link.
-- \`comete ID "Name" x y angle a\`: a new entrant; \`texte ID "Text" x y\`: a constellation name.
+- \`comete ID "Name" x y angle a\`: a newcomer; \`texte ID "Text" x y\`: a constellation name.
 - \`masque ID\` / \`montre ID\` (or \`tout\`): hide or reveal a name; \`noms masques\` / \`noms visibles\`.
 - \`vue relief\`, \`vue relief lente 8\` (tilts in 8 seconds), \`vue carte\`, \`rotation oui\` / \`non\`.
 - \`focus A B\`: highlights these stars during the step.`,
-      ex: 'A complete example'
+      ex: 'A complete example', exnote: 'It is about a sales negotiation; adapt brightness, height, hidden stars and tone to your theme.'
     },
     es: {
-      intro: 'Vas a escribir un escenario para Constellation Lab, una herramienta para enseñar negociación: un mapa estelar en el que cada parte interesada es una estrella. El escenario se reproduce paso a paso ante una clase (modo cine). Escribe todos los textos en español.',
-      sit: 'La situación que hay que representar', none: '(Elige una negociación comercial realista y hazme primero 2 o 3 preguntas si la situación no está clara.)',
-      want: 'Lo que quiero', steps: n => `Unos ${n} pasos que hagan avanzar la comprensión: primero lo que se ve en la mesa, luego lo que se descubre.`,
-      each: 'Cada paso: un título, un comentario breve (2 a 4 frases, en markdown), una pregunta para la sala en cursiva cuando sea útil, y luego los comandos del mapa.',
+      intro: 'Vas a escribir un escenario para Constellation Lab, una herramienta pedagógica: un mapa estelar en el que cada actor de una situación (parte interesada, persona, grupo, institución, personaje…) es una estrella. Se usa en negociación, gestión, estrategia, finanzas, geografía, relaciones internacionales, historia, literatura, teatro… El escenario se reproduce paso a paso ante una clase (modo cine), o lo sigue un estudiante solo. Escribe todos los textos en español.',
+      theme: 'El tema y los contenidos', none: '(No se aporta nada: pregúntame primero el tema, el público y lo que quiero que comprendan; pídeme también mis contenidos: curso, apuntes, texto estudiado, caso.)',
+      gram: 'La gramática del mapa (a elegir para este tema)',
+      gramItems: [
+        "**Brillo** de la estrella (eclat, 1 a 7): lo que se ve primero, desde arriba (poder aparente, parte del capital, notoriedad, estatus, presencia en escena…).",
+        "**Altura** (hauteur, -100 a 100), visible cuando el mapa se inclina en relieve: una segunda dimensión que la vista desde arriba no muestra (control real, legitimidad, lealtad, adhesión, exposición, vulnerabilidad, interés en cerrar el acuerdo…). Es la elección de interpretación central del escenario: debe hacer descubrir algo. El comando `axe` la escribe en el mapa.",
+        "**Enlaces**: relación (línea continua), influencia (punteado con flecha, de quién a quién), tensión (punteado rojo).",
+        "**Estrellas ocultas**: tantas como pida la situación, ninguna, una o varias. Un nombre oculto que la clase debe adivinar, o una estrella situada en el mismo punto que otra pero a otra altura: invisible desde arriba, aparece cuando el mapa se inclina. Se revelan a lo largo de los pasos.",
+        "**Cometa**: un nuevo actor, un acontecimiento exterior; **texto**: un nombre de constelación, una nota en el mapa."
+      ],
+      before: 'Antes de escribir el escenario',
+      propose: [
+        "la lista de estrellas: nombre corto, brillo y, en una frase, por qué;",
+        "dos o tres maneras de definir la altura, lo que cada una haría descubrir y la que recomiendas;",
+        "las estrellas ocultas (ninguna, una o varias): cuáles, bajo qué estrella si procede, y en qué paso revelarlas;",
+        "el plan de los pasos, una línea por paso, con la pregunta para la sala que lleva al siguiente."
+      ],
+      proposeHead: 'No escribas todavía el escenario. Propónme primero, brevemente:',
+      wait: 'Luego espera mi validación o mis correcciones. Solo entonces escribe el escenario en el formato de abajo.',
+      direct: 'Elige tú mismo el brillo, la altura y las estrellas ocultas que mejor iluminen este tema, y escribe directamente el escenario.',
+      want: 'Lo que quiero',
+      steps: n => `Unos ${n} pasos que hagan avanzar la comprensión: primero lo que se ve (el mapa desde arriba), luego lo que se descubre (el relieve, las estrellas ocultas, lo que cambia).`,
+      each: 'Cada paso: un título, un comentario breve (2 a 4 frases, en markdown) y luego los comandos del mapa.',
+      question: 'Al final de cada paso (salvo el último), una pregunta para la sala, en una línea enteramente en cursiva, que prepara el paso siguiente; nunca se lee en voz alta. El último paso resume lo que hay que retener.',
       voix: F => `Añade a cada paso un bloque ${F}voix: el texto leído en voz alta y escrito como subtítulo. Escríbelo para el oído: frases cortas, sin markdown.`,
       novoix: F => `No añadas ningún bloque ${F}voix (aunque el ejemplo los tenga): el comentario basta.`,
-      guess: 'Haz adivinar: coloca al menos una estrella oculta (opción masque), revelada más tarde con «montre ID»; puedes superponer dos estrellas en el mismo punto del mapa, a alturas distintas, y luego inclinar el mapa en relieve («vue relief lente 8») para separarlas.',
+      guess: 'Haz adivinar: prevé estrellas ocultas (una o varias, según lo que permita el tema), reveladas más tarde con «montre ID»; para una fuente oculta, superpón dos estrellas en el mismo punto a alturas distintas y luego inclina el mapa en relieve («vue relief lente 8»).',
+      noguess: 'Ninguna estrella oculta ni nombre oculto: todo es visible desde que aparece.',
       names: 'Nombres de estrellas cortos (2 o 3 palabras), sin artículo y neutros cuando sea posible (Parte vendedora, Parte compradora, Quien decide).',
-      fmt: 'El formato (respétalo exactamente)', only: F => `Responde solo con el escenario, en un bloque de código delimitado por CUATRO acentos graves (\`\`\`\`markdown … \`\`\`\`), para que los bloques ${F}ciel del interior queden intactos.`,
+      faithful: 'Sé fiel a los contenidos aportados: no inventes hechos, cifras, citas ni referencias. Si falta información, pídela o preséntala como una hipótesis en el comentario.',
+      fmt: 'El formato (respétalo exactamente)',
+      only: F => `El escenario va en un bloque de código delimitado por CUATRO acentos graves (\`\`\`\`markdown … \`\`\`\`), para que los bloques ${F}ciel del interior queden intactos. Nada más en ese bloque.`,
       kw: 'Los nombres de los bloques (ciel, voix) y las palabras clave de los comandos se quedan en francés, exactamente como abajo; todo lo que va entre comillas, los títulos y los textos van en español.',
       head: '`# Título` y luego `> una frase de descripción`.',
       step: 'Un paso por título `## 1. Título del paso`, seguido del comentario. Se muestra en el panel, para el profesorado (markdown permitido); las líneas enteramente en cursiva (`*…*`) llevan las preguntas para la sala y las consignas («Deje buscar.»).',
       stepv: F => `Luego un bloque ${F}voix: el texto leído en voz alta y escrito como subtítulo en el mapa, para quien sigue solo o sola. Sin este bloque, se leería el comentario, sin sus líneas en cursiva.`,
       cmds: F => `Los comandos del mapa en un bloque ${F}ciel (un comando por línea). Los pasos se suman: cada paso parte del mapa del anterior; \`focus\` solo vale para su paso.`,
       list: `Comandos:
-- \`titre …\` (título), \`sous-titre …\` (subtítulo), \`axe …\` (lo que significa la altura, p. ej. «interés en cerrar el acuerdo» o «en la mesa (arriba) o entre bastidores (abajo)»).
-- \`etoile ID "Nombre" x y eclat n hauteur h couleur c gauche masque\`: ID corto sin espacios (V, A, DG…); x e y en % del mapa (x de 0 a 100 de izquierda a derecha, y de 0 a 100 de arriba abajo; quédate entre 12 y 88); eclat (brillo) de 1 a 7 = poder; hauteur (altura) de -100 a 100 (visible en relieve); couleur: or (oro), bleu (azul) o rouge (rojo); «gauche» pone el nombre a la izquierda de la estrella (útil en el borde izquierdo); «masque» oculta el nombre. Solo ID, nombre, x e y son obligatorios.
+- \`titre …\` (título), \`sous-titre …\` (la leyenda: lo que dicen el brillo y las líneas), \`axe …\` (lo que significa la altura, p. ej. «control real de las decisiones (arriba: fuerte)» o «en la mesa (arriba) o entre bastidores (abajo)»).
+- \`etoile ID "Nombre" x y eclat n hauteur h couleur c gauche masque\`: ID corto sin espacios (V, A, DG…); x e y en % del mapa (x de 0 a 100 de izquierda a derecha, y de 0 a 100 de arriba abajo; quédate entre 12 y 88); eclat (brillo) de 1 a 7; hauteur (altura) de -100 a 100 (visible en relieve); couleur: or (oro), bleu (azul) o rouge (rojo); «gauche» pone el nombre a la izquierda de la estrella (útil en el borde izquierdo); «masque» oculta el nombre. Solo ID, nombre, x e y son obligatorios.
 - \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\` (mover), \`retire ID\` (quitar).
 - Enlaces: \`relation A B\` (línea continua), \`influence A -> B\` (punteado con flecha), \`tension A B\` (punteado rojo), opción \`force 1 a 3\`; \`coupe A B\` quita un enlace.
 - \`comete ID "Nombre" x y angle a\`: un nuevo actor; \`texte ID "Texto" x y\`: un nombre de constelación.
 - \`masque ID\` / \`montre ID\` (o \`tout\`): ocultar o revelar un nombre; \`noms masques\` / \`noms visibles\`.
 - \`vue relief\`, \`vue relief lente 8\` (se inclina en 8 segundos), \`vue carte\`, \`rotation oui\` / \`non\`.
 - \`focus A B\`: ilumina estas estrellas durante el paso.`,
-      ex: 'Un ejemplo completo'
+      ex: 'Un ejemplo completo', exnote: 'Trata de una negociación comercial; adapta el brillo, la altura, las estrellas ocultas y el tono a tu tema.'
     }
   };
-  function aiPromptIn(o, L) {
-    const t = AI[L], F = '```', ex = S.example('sources-cachees', L);
+  S.AI_LANGS = Object.keys(AI);
+  S.aiPrompt = function (o) {
+    o = Object.assign({ etapes: 6, voix: true, deviner: true, valider: true }, o || {});
+    const L = AI[o.lang] ? o.lang : 'fr', t = AI[L], F = '```';
+    const ex = L === 'fr' ? S.TWIST : S.example('sources-cachees', L);
+    const li = a => a.map(x => '- ' + x).join('\n');
     return `${t.intro}
 
-## ${t.sit}
+## ${t.theme}
 ${(o.cas || '').trim() || t.none}
 
+## ${t.gram}
+${li(t.gramItems)}
+
+## ${t.before}
+${o.valider ? `${t.proposeHead}
+${t.propose.map((x, i) => `${i + 1}. ${x}`).join('\n')}
+
+${t.wait}` : t.direct}
+
 ## ${t.want}
-- ${t.steps(o.etapes || 6)}
-- ${t.each}
-- ${o.voix ? t.voix(F) : t.novoix(F)}${o.deviner ? `
-- ${t.guess}` : ''}
-- ${t.names}
+${li([t.steps(o.etapes), t.each, t.question, o.voix ? t.voix(F) : t.novoix(F), o.deviner ? t.guess : t.noguess, t.names, t.faithful])}
 
 ## ${t.fmt}
 ${t.only(F)}
-
-${t.kw}
-
-- ${t.head}
-- ${t.step}${o.voix ? `
-- ${t.stepv(F)}` : ''}
-- ${t.cmds(F)}
+${t.kw ? `\n${t.kw}\n` : ''}
+${li([t.head, t.step].concat(o.voix ? [t.stepv(F)] : [], [t.cmds(F)]))}
 
 ${t.list}
 
 ## ${t.ex}
+${t.exnote}
+
 ${F}\`markdown
 ${ex.trim()}
-${F}\``;
-  }
-  S.aiPrompt = function (o) {
-    o = o || {};
-    if (AI[o.lang]) return aiPromptIn(o, o.lang);
-    const F = '```';
-    return `Tu vas écrire un scénario pour Constellation Lab, un outil de cours de négociation : une carte du ciel où chaque partie prenante est une étoile. Le scénario se joue étape par étape devant une classe (mode cinéma).
-
-## La situation à représenter
-${(o.cas || '').trim() || "(Choisis une négociation commerciale réaliste et pose-moi d'abord 2 ou 3 questions si la situation n'est pas claire.)"}
-
-## Ce que je veux
-- ${o.etapes || 6} étapes environ, qui font progresser la compréhension : d'abord ce qu'on voit à la table, puis ce qu'on découvre.
-- Chaque étape : un titre, un commentaire court (2 à 4 phrases, en markdown), une question pour la salle en italique quand c'est utile, puis les commandes de la carte.${o.voix ? `
-- Ajoute à chaque étape un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre. Écris-le pour l'oreille : phrases courtes, pas de markdown, pas d'écriture inclusive avec point médian (préfère « la personne qui décide », « côté vente »).` : `
-- N'ajoute aucun bloc ${F}voix (même si l'exemple en contient) : le commentaire suffit.`}${o.deviner ? `
-- Fais deviner : place au moins une étoile cachée (option masque), révélée plus tard par « montre ID » ; tu peux superposer deux étoiles au même point de la carte, à des hauteurs différentes, puis basculer la carte en relief (« vue relief lente 8 ») pour les séparer.` : ''}
-- Noms d'étoiles courts (2 ou 3 mots), sans article ; en français, écriture inclusive avec point médian (Vendeur·euse, Acheteur·euse, Décideur·euse).
-
-## Le format (respecte-le exactement)
-Réponds uniquement avec le scénario, dans un bloc de code délimité par QUATRE accents graves (\`\`\`\`markdown … \`\`\`\`), pour que les blocs ${F}ciel à l'intérieur restent intacts.
-
-- \`# Titre\` puis \`> une phrase de description\`.
-- Une étape par titre \`## 1. Titre de l'étape\`, suivie du commentaire. Il s'affiche dans le panneau, pour l'enseignant·e (markdown permis) ; les lignes entièrement en italique (\`*…*\`) y portent les questions pour la salle et les consignes (« Laissez chercher. »).${o.voix ? `
-- Puis un bloc ${F}voix : le texte lu à voix haute et tapé en sous-titre sur la carte, pour l'élève qui suit seul·e. Sans ce bloc, c'est le commentaire qui serait lu, sans ses lignes en italique.` : ''}
-- Les commandes de la carte dans un bloc ${F}ciel (une commande par ligne). Les étapes s'additionnent : chaque étape repart de la carte de la précédente ; \`focus\` ne vaut que pour son étape.
-
-Commandes :
-- \`titre …\`, \`sous-titre …\`, \`axe …\` (ce que signifie la hauteur, ex. « intérêt à conclure » ou « à la table (en haut) ou en coulisses (en bas) »).
-- \`etoile ID "Nom" x y eclat n hauteur h couleur c gauche masque\` : ID court sans espace (V, A, DG…) ; x et y en % de la carte (x de 0 à 100 de gauche à droite, y de 0 à 100 de haut en bas ; reste entre 12 et 88) ; éclat de 1 à 7 = pouvoir ; hauteur de -100 à 100 (visible en relief) ; couleur or, bleu ou rouge ; « gauche » met le nom à gauche de l'étoile (utile au bord gauche) ; « masque » cache le nom. Seuls ID, nom, x et y sont obligatoires.
-- \`eclat ID n\`, \`hauteur ID h\`, \`deplace ID x y\`, \`retire ID\`.
-- Liens : \`relation A B\` (trait plein), \`influence A -> B\` (pointillé fléché), \`tension A B\` (pointillé rouge), option \`force 1 à 3\` ; \`coupe A B\` retire un lien.
-- \`comete ID "Nom" x y angle a\` : un nouvel entrant ; \`texte ID "Texte" x y\` : un nom de constellation.
-- \`masque ID\` / \`montre ID\` (ou \`tout\`) : cacher ou révéler un nom ; \`noms masques\` / \`noms visibles\`.
-- \`vue relief\`, \`vue relief lente 8\` (bascule en 8 secondes), \`vue carte\`, \`rotation oui\` / \`non\`.
-- \`focus A B\` : met ces étoiles en lumière pendant l'étape.
-
-## Un exemple complet
-${F}\`markdown
-${S.TWIST.trim()}
 ${F}\``;
   };
   /** Extrait le scénario d'une réponse d'IA (bloc ````markdown, texte autour…). */

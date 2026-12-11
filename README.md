@@ -63,9 +63,16 @@ Chaque scénario et chaque étape du mode cinéma ont leur lien ; la barre d'adr
 À la première visite, l'appli s'ouvre en **mode cinéma** sur la démo « Les sources cachées ». Ensuite, elle reprend là où on l'a laissée. Sous les étapes, « Créer le vôtre » propose :
 
 - **✏️ Dessiner ma carte** : le mode libre ;
-- **🤖 Écrire un scénario avec une IA** : on décrit sa négociation (nombre d'étapes, noms à faire deviner, texte pour la voix), on copie une demande toute prête (le format complet et un exemple) dans Claude, ChatGPT, Le Chat…, puis on colle la réponse : le scénario est retrouvé dans le texte de l'IA et se joue aussitôt ;
+- **🤖 Écrire un scénario avec une IA** : on colle son thème et ses contenus (cours, notes, réflexions, texte étudié, cas), dans n'importe quelle discipline ; on copie une demande toute prête (le format complet et un exemple) dans Claude, ChatGPT, Le Chat… L'IA propose d'abord ses choix d'interprétation (ce que dit l'éclat, deux ou trois sens possibles pour la hauteur, les étoiles cachées, une ou plusieurs) et attend qu'on les valide ; puis on colle sa réponse : le scénario est retrouvé dans le texte de l'IA et se joue aussitôt ;
 - **📋 Coller un scénario** ou **📂 Ouvrir un fichier .md**.
 
+
+## Pour les IA : instructions, skill et vérificateur
+
+- **Instructions pour une IA** : [docs/instructions-ia.fr.md](docs/instructions-ia.fr.md) · [en](docs/instructions-ia.en.md) · [es](docs/instructions-ia.es.md), en ligne sous `https://labs.fxparlant.net/constellation-lab/docs/`. Il suffit de dire à son IA : « Lis ce fichier et aide-moi à faire un scénario Constellation Lab à partir de mon cours. » [llms.txt](llms.txt) les signale aux IA qui parcourent le site.
+- **Skill Claude** : [skill/constellation-lab-scenario/SKILL.md](skill/constellation-lab-scenario/SKILL.md) (paquet `skill/constellation-lab-scenario.skill` à importer dans Claude).
+- **Vérificateur** : `node outils/verifier.mjs mon-scenario.md` lit le fichier (ou la réponse entière de l'IA) avec le vrai moteur de l'appli et signale les lignes non comprises, les étoiles inconnues ou hors de la carte, les noms masqués jamais révélés, les hauteurs sans axe ni relief, le markdown dans les blocs voix.
+- Ces documents sont générés depuis la demande de l'appli (`js/scenario.js`, `S.aiPrompt`) : après l'avoir modifiée, relancer `node docs/construire-docs.mjs`.
 ## Deux modes
 
 - **✏️ Libre** : placer les étoiles (outil ✦ ou double-clic), les déplacer, les relier, régler leur éclat, leur hauteur et leur couleur. En relief, faire glisser une étoile la monte ou la descend. ↶ ↷ annulent ou rétablissent.
